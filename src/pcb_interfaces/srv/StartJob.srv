@@ -1,0 +1,6 @@
+# ① /cell/start  웹 -> cell_manager
+int32 count                  # items 가 비어 있을 때만 쓴다: 기본 보드, 무작위 결함으로 이 개수
+JobItem[] items              # 무엇을 몇 장 (합계가 전체 개수)
+---
+bool accepted
+string message

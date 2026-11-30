@@ -1,0 +1,4 @@
+int32 tray_id   # -1 = 가득 찬 트레이 전부
+---
+bool accepted
+string message

@@ -1,0 +1,106 @@
+# PCB 공장 (Isaac Sim 5.1) — 벨트 구간 + 분기 (팀 규약 v0.3 A단계)
+
+![라인 1](docs/factory_line1.png)
+
+라인 3 개가 있는 PCB 검사·분류 공장. 지금은 **라인 1 (남쪽, 투입 장비를 볼 때 왼쪽) 만 Pico W 용으로 쓴다**.
+예전 셀(스토퍼 방식, `picow_cell.usd` + `walls.usd`)과 그 스크립트, 예전 README 는 `backup/scene_v1_20261129/` 에 있다
+(GUI 로 만든 원본 공장: `backup/scene_v1_20261129/scenes/PCB_factory_gui_original.usd`).
+
+```
+ 투입 장비 ──[검사 박스]──── MAIN ────▶ 분기 문 ──── PICK ────▶ [로봇팔 앞 정지점] ── 팔 ──▶ AMR 불량 트레이 1~3
+                                         │
+                                         └── BRANCH (내려가는 벨트) ──▶ 정상 트레이 (상자, 쌓임)
+```
+
+| 구간 | 번호 (④ zone) | 범위 | 현장(Isaac)이 바로 세우는 때 |
+| --- | --- | --- | --- |
+| MAIN | 1 | 투입 → 검사 박스 → 분기 | 검사 촬영 (0.5 초), 분기 앞에서 경로를 모를 때 / 앞 보드와 경로가 다를 때 |
+| PICK | 2 | 분기 → 로봇팔 앞 정지점 | 보드가 정지점에 오면 곧바로 (정지점에서 1 cm 안쪽에 선다. 시험 2 mm) |
+| BRANCH | 3 | 분기 → 정상 트레이 | 없음 (PICK 이 서 있어도 따로 돈다) |
+
+벨트는 **명령**(시스템 모니터 ④ / 데모)과 **현장 정지**를 따로 들고, "명령이 켜짐 + 현장 정지 없음" 일 때만 돈다.
+
+## 공장 배치 (월드 좌표 m, 바닥 z = 0, 북쪽 +y)
+
+![전체](docs/factory_overview.png)
+
+| 무엇 | 값 |
+| --- | --- |
+| 건물 | Isaac 모듈 창고 조각 0.5 배, 5 m 칸 격자. x -14 ~ 6, y -3.5 ~ 21.5 (계단 모양), 천장 약 5 m. 기둥은 모두 끔 |
+| 라인 1 / 2 / 3 중심선 | y 0 / 5 / 10. 벨트 x -13.6 (투입 장비 안) ~ -6.6, 벨트 윗면 0.8905 |
+| 검사 박스 (촬영 위치) | x -11.15 |
+| 분기 문 회전축 / 경로 결정선 | x -10.35 / x -10.8 (이 앞에서 경로가 있어야 한다) |
+| 로봇팔 앞 정지점 | x -8.05 (라인 y), 보드 윗면 z 0.8915 |
+| 로봇 (M0609 + 흡착) | (-8.05, 라인 y + 0.5), 받침대 0.65 m. 라인마다 1 대 (라인 2, 3 은 대기 자세로 서 있음) |
+| 정상 트레이 | 내려가는 벨트 끝 아래 상자 (라인 1: (-7.76, -2.13)) |
+| AMR 3 자리 (`cfg.AMR_DOCKS`) | (-7.793, 1.25) / (-7.793, 6.25) / (-7.793, 11.25), yaw 0. AMR 1 대는 라인 1 자리에서 시작 |
+| 출하장 / 트레이 교체대 | x 1.4 ~ 5.6, y 12 ~ 21.1 (동쪽 벽 셔터 문) / (3.2, 20.7) |
+| AMR 통로 | 바닥 노란 선 (-6, 3) → (-2.8, 3) → (-2.8, 13) → (1.4, 13) |
+
+나중 기능 (기억만, 아직 안 만듦): 트레이 가득 → AMR 이 Nav2 로 출하장 트레이 교체대로 → 빈 트레이 들고 자리로 복귀.
+Nav2 지도는 `nav/pcb_factory_map.yaml` 로 만들어 두었다 (칸 안 = 빈 곳, 벽 띠 + 바닥 물건 = 장애물).
+
+## 파일
+
+```
+picow_cell/
+├── cell_config.py          배치 값 전부 (공장 칸, 라인, 구간 벨트, 분기, 로봇, AMR 자리, 팀 규약 이름)
+├── build_assets.py         에셋 (트레이, Pico W, M0609 + 흡착)            (STEP/URDF 가 바뀌었을 때만)
+├── build_pcb_assets.py     정상 / 불량 PCB 에셋                           (STEP 이 바뀌었을 때만)
+├── build_factory_env.py    공장 건물 + 꾸밈 프롭 -> scenes/pcb_factory_env.usd   (건물을 바꿨을 때)
+├── build_scene.py          라인 3 개 + AMR + 트레이 -> scenes/pcb_factory.usd  (cell_config.py 를 고쳤을 때)
+├── run_scene.py            실행 (구간 벨트, 분기, 정지점, 팔, 팀 규약 TeamLink)
+├── scenes/pcb_factory.usd  최종 씬 (Isaac Sim 에서 바로 열 수 있다)
+└── nav/pcb_factory_map.*   Nav2 지도
+```
+
+## 실행 (새 터미널, ros_set 하지 말 것)
+
+```bash
+cd ~/pcb_ws/isaac/picow_cell
+isaac_python build_factory_env.py      # 처음 한 번 (건물)
+isaac_python build_scene.py            # 처음 한 번 + cell_config.py 를 고칠 때마다
+isaac_python run_scene.py --no-ros --demo --pcb mixed     # 데모: 정상 -> 정상 트레이, 불량 -> 팔 -> AMR 트레이
+```
+
+- `--demo` 에 `--pcb` 가 없으면 보드가 기본 Pico W (정상) 라 모두 분기로 간다. 팔까지 보려면 `--pcb mixed` / `--pcb break`.
+- `--feed` 를 붙이면 보드를 계속 공급한다. `--trace` 는 1 초마다 보드 위치, 구간 상태, 분기 문 각도를 찍는다 (문제 찾기용).
+- 화면 없이 시험: `--headless --quit-when-done`. 시뮬레이션은 실제의 약 1/3 속도로 돈다 (조명, 검사 카메라, 로봇 3 대).
+- 팀 규약 v0.3.1 (`pcb_interfaces`, yuchan 2026-11-29) 로 시스템 모니터와 연동:
+  ```bash
+  source ~/pcb_ws/isaac/isaac_env.sh && cd ~/pcb_ws/isaac/picow_cell && isaac_python run_scene.py --team
+  ```
+  ④ 구간 명령, ⑮ 경로(정상 → 분기, 불량 → PICK), ⑧ INSPECT / DIVERTER / PICK / TRAY, ⑨ 분류 + `picked`, ⑰ 긴급 정지를 처리한다.
+  PICK 은 정지점에서 Isaac 이 세우고, 팔이 들어 올린 뒤 **시스템 모니터의 ④ (PICK, run)** 으로만 다시 돈다.
+  ⑮ 가 오기 전에 보드가 분기 결정선에 오면 MAIN 앞쪽을 세우고 ⑧ DIVERTER 를 보낸 뒤 기다린다.
+  시스템 모니터를 `use_branch:=false`(예전 호환)로 켤 때는 `--default-route pick` 을 붙인다 (⑮ 없이 모두 팔 앞으로).
+- `--vision`: 시스템 모니터 없이 비전과 바로 시험. 판정 ⑦ 이 정상이면 분기로, 불량이면 팔이 그 트레이에 담는다.
+
+## 셀 조작 API (`run_scene.py` 의 `PicowCell`, C 단계 TeamLink 가 쓸 것)
+
+| 함수 / 값 | 뜻 |
+| --- | --- |
+| `cell.command_zone(zone, speed)` | 구간 명령. zone: `"main"` / `"pick"` / `"branch"` / `"all"` (④ 1 / 2 / 3 / 0), speed m/s (0 = 끔) |
+| `cell.zone_running()` | [MAIN, PICK, BRANCH] 가 지금 실제로 도는가 (⑪ zone_running) |
+| `cell.set_route(board, "branch" / "pick")` | 보드 경로 (⑮). 분기 결정선 전에 와야 그대로 지나간다 |
+| `cell.route_policy` | 경로를 모를 때 부르는 함수. None 이면 `default_route` ("pick"). 데모는 보드 종류대로 |
+| `cell.on_arrived(board, place)` | 보드가 `"INSPECT"` / `"DIVERTER"` (경로 대기) / `"PICK"` / `"TRAY"` 에 오면 불린다 (⑧ place) |
+| `cell.board_at_pick`, `cell.release_pick()` | 정지점 보드. 기본은 그 보드가 들려 나가면 PICK 현장 정지가 저절로 풀린다 (`auto_release_pick = False` 로 끄면 `release_pick()` 로) |
+| `cell.normal_count` | 정상 트레이에 떨어진 보드 수 |
+| `cell.holds` | 지금 걸린 현장 정지 (`inspect`, `route_wait`, `at_pick`, `pick_queue`) |
+| 예전 이름 | `set_belt_speed`, `command_belt` (= 모든 구간), `find_board_at_stopper` (= 정지점 보드), `cfg.PICK_POINT`, `cfg.CONVEYOR_ORIGIN` 등은 그대로 쓸 수 있다 |
+
+## 확인한 것 (2026-11-29, `--no-ros --headless --demo --pcb mixed --seed 3`)
+
+- 정상 2 장: 검사 촬영 → 분기 문 열림 → 내려가는 벨트 → 정상 트레이 도착 (TRAY 2 번)
+- 불량 1 장 (Break2): 앞 정상 보드가 분기를 빠져나갈 때까지 분기 앞에서 기다림 → 문 닫힘 → PICK → 정지점 x -8.052 (오차 2 mm) 에서 섬 →
+  팔이 집어 파손 트레이 포켓에 놓음 (포켓 중심에서 x 0.06 mm, y 0.86 mm). 높이가 판정 기준보다 1.5 mm 높아 결과 문장은 "실패" 로 나옴 (확인 필요)
+
+## 알아 둘 점
+
+- **이음판**: 컨베이어 조각 이음매는 벨트 끝이 둥글게 말려 2 cm 쯤 V 자 홈이 생긴다. 작은 PCB 가 빠지므로 이음매마다 표면 속도가 있는 얇은 판을 깔았다
+  (`cfg.BRIDGES`, 분기 입구 / 출구 포함).
+- **내려가는 벨트**는 Isaac 경사 컨베이어(A37) 대신 곧은 판 하나로 만들었다. A37 은 꺾이는 곳마다 홈이 있어 보드가 걸렸다.
+- 분기 문은 kinematic 강체이고 0.3 초에 걸쳐 돈다 (열림 -45°, 닫힘 0°). 경로 결정선(x -10.8)은 검사 조각 위라서, 기다리는 보드는 문에 닿기 전에 선다.
+- 씬 파일에 GUI 렌더 설정(`rtx:useViewLightingMode`)이 들어가면 화면 없이 열 때 GPU 가 멈춘다. 빌드 스크립트는 이 설정을 넣지 않는다.
+- `cell_selftest.py` (`--test`) 와 `cell_record.py` (`--record`) 는 예전 스토퍼 셀 기준이라 아직 새 씬에 맞추지 않았다.

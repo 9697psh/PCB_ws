@@ -1,0 +1,6 @@
+int32 tray_id
+---
+bool success
+string message
+---
+string stage

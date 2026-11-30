@@ -1,0 +1,28 @@
+# colcon 빌드 결과 (colcon build / build_interfaces_isaac.sh 로 다시 만든다)
+build/
+build_isaac/
+install/
+install_isaac/
+log/
+
+# 파이썬 캐시
+__pycache__/
+*.pyc
+
+# 작업 중에 남긴 사본 / 백업
+*.orig
+*.before_*
+isaac/picow_cell/backup/
+
+# 실행하면 생기는 것 (검사 사진, 녹화용 원본 사진)
+isaac/picow_cell/captures/
+isaac/picow_cell/docs/frames/
+
+# 용량이 큰 것은 올리지 않는다
+#   에셋 (STEP 원본, 변환한 USD): build_assets.py / build_pcb_assets.py 로 만든다 (STEP 원본과 M0609 폴더가 따로 필요)
+isaac/picow_cell/assets/
+#   문서의 사진 / 영상 (글로 된 문서 .md 는 올린다)
+isaac/picow_cell/docs/*.png
+isaac/picow_cell/docs/*.jpg
+isaac/picow_cell/docs/*.gif
+isaac/picow_cell/docs/*.mp4
