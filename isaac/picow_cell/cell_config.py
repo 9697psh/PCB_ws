@@ -78,7 +78,7 @@ CONVEYOR_SCALE = 0.5
 BELT_TOP_Z = 1.781 * CONVEYOR_SCALE      # 벨트 윗면 높이 (0.8905)
 BELT_HALF_WIDTH = 0.45 * CONVEYOR_SCALE  # 벨트 폭의 절반 (0.225)
 RAIL_TOP_Z = 1.803 * CONVEYOR_SCALE      # 벨트 양옆 난간 윗면 높이 (벨트보다 11 mm 높다)
-BELT_SPEED = 0.10                        # 벨트 속도 (m/s)
+BELT_SPEED = 0.20                        # 벨트 속도 (m/s)
 #   주의: USD 에 넣는 표면 속도는 벨트 prim 기준 값이라 배율만큼 줄어든다 -> BELT_SPEED / CONVEYOR_SCALE 를 넣는다
 
 ZONES = {"main": 1, "pick": 2, "branch": 3}      # 구간 이름 -> 번호 (팀 규약 ④ zone. 0 = 전체)
@@ -119,7 +119,7 @@ DIVERTER_DECIDE_X = line_x(2.80)        # 보드가 여기(검사 조각 끝 앞
 #   경로가 없으면 MAIN 앞쪽(투입 + 검사)을 세우고 기다린다 (팀 규약 ⑧ place = DIVERTER). 분기 조각에 올라가기 전에 서야 문에 안 걸린다
 DIVERTER_CLEAR_X = line_x(4.2)           # 보드가 여기를 지나면 분기를 다 지난 것 (문을 다음 보드용으로 바꿔도 된다)
 PICK_X = line_x(5.55)                    # 로봇팔 앞 정지점 (정지 조각의 두 기둥 사이 가운데, -8.05)
-PICK_STOP_LEAD = 0.004                   # 보드 가운데가 PICK_X - 이 값을 넘으면 PICK 구간을 세운다 (서면서 몇 mm 더 간다)
+PICK_STOP_LEAD = 0.006                   # 보드 가운데가 PICK_X - 이 값을 넘으면 PICK 구간을 세운다 (서면서 몇 mm 더 간다)
 END_GUARD_X = LINE_END_X - 0.03          # 라인 끝 안전 막음 (벨트 끝. 평소에는 닿지 않는다)
 
 

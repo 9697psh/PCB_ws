@@ -26,3 +26,6 @@ isaac/picow_cell/docs/*.png
 isaac/picow_cell/docs/*.jpg
 isaac/picow_cell/docs/*.gif
 isaac/picow_cell/docs/*.mp4
+
+# 시연용으로 통째로 떠 둔 사본 (바로 실행할 수 있는 폴더. 코드는 git 브랜치로도 남긴다)
+isaac/picow_cell_v*_*/

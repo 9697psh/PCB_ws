@@ -216,9 +216,11 @@ class PicowCell:
         # 분기 문 + 경로
         self.gate = SingleRigidPrim(cfg.DIVERTER_PRIM, name="diverter")
         self.gate.initialize()
+        self.gate_usd = SingleXFormPrim(cfg.DIVERTER_PRIM)   # 같은 문을 USD 로 쓰는 손잡이 (화면에 보이는 쪽. _apply_gate_pose 참고)
         self.gate_yaw = cfg.DIVERTER_CLOSED_YAW   # 지금 각도 (deg)
         self.gate_target = cfg.DIVERTER_CLOSED_YAW
         self._gate_pos = np.array([*cfg.LINES[0]["diverter_pivot"], cfg.BELT_TOP_Z])
+        self._apply_gate_pose()                   # 물리와 화면을 닫힘 자세로 맞춘다 (Stop -> Play 뒤에도)
         self.routes = {}                          # 보드 경로 -> "branch" (정상) / "pick" (불량). set_route() 로 넣는다
         self.route_policy = None                  # 경로를 모를 때 부르는 함수 (보드 경로 -> "branch" / "pick" / None)
         self.default_route = "pick"               # policy 도 없을 때 (예전처럼 모두 팔 앞으로. 팀 패치 호환 모드)
@@ -322,8 +324,24 @@ class PicowCell:
         step = abs(cfg.DIVERTER_OPEN_YAW - cfg.DIVERTER_CLOSED_YAW) * dt / cfg.DIVERTER_SWING_TIME
         diff = self.gate_target - self.gate_yaw
         self.gate_yaw = self.gate_target if abs(diff) <= step else self.gate_yaw + np.sign(diff) * step
-        self.gate.set_world_pose(position=self._gate_pos,
-                                 orientation=euler_angles_to_quat(np.array([0.0, 0.0, self.gate_yaw]), degrees=True))
+        self._apply_gate_pose()
+
+    def _apply_gate_pose(self):
+        """분기 문을 지금 각도(gate_yaw)로 놓는다: 물리와 화면 둘 다
+
+        문은 kinematic 강체다. 실행 중에 SingleRigidPrim.set_world_pose 는 물리 엔진에만 자세를 넣고,
+        kinematic 강체는 물리가 그 자세를 USD 로 되돌려 쓰지 않는다 -> 물리 속의 문만 돌고 화면의 문은 그대로였다.
+        그래서 USD 에도 같은 자세를 쓴다 (SingleXFormPrim 은 USD 에 쓴다).
+        """
+        quat = euler_angles_to_quat(np.array([0.0, 0.0, self.gate_yaw]), degrees=True)
+        self.gate.set_world_pose(position=self._gate_pos, orientation=quat)       # 물리: 보드를 미는 쪽
+        self.gate_usd.set_world_pose(position=self._gate_pos, orientation=quat)   # 화면: 보이는 쪽
+
+    def gate_yaw_on_screen(self):
+        """화면(USD)에 그려지는 분기 문의 각도 (deg). gate_yaw 와 같아야 한다"""
+        m = omni.usd.get_world_transform_matrix(self.stage.GetPrimAtPath(cfg.DIVERTER_PRIM))
+        x_axis = m.TransformDir(Gf.Vec3d(1, 0, 0))
+        return float(np.degrees(np.arctan2(x_axis[1], x_axis[0])))
 
     # ---------- 보드 위치 ----------
     def boards(self):
@@ -1523,7 +1541,7 @@ while simulation_app.is_running():
     if args.trace and trace_frame % int(1.0 / PHYSICS_DT) == 0:
         boards = ", ".join(f"{b.split('/')[-1]}({p[0]:.3f},{p[1]:.3f},{p[2]:.3f})" for b, p in cell.boards())
         log(f"[trace] sim {world.current_time:.1f}s wall {time.time() - trace_wall:.0f}s | 구간 {cell.zone_running()} "
-            f"현장정지 {cell.holds} | 문 {cell.gate_yaw:.0f} | {boards}")
+            f"현장정지 {cell.holds} | 문 {cell.gate_yaw:.0f} (화면 {cell.gate_yaw_on_screen():.0f}) | {boards}")
     playing = world.is_playing()
     if playing and not was_playing:              # Stop -> Play: 처음 상태로
         if feeder:
