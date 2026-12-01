@@ -8,7 +8,7 @@ Isaac (10.10.0.2)                                              비전 PC
  스토퍼에 온 그 pcb_id 를 label 트레이에 pick & place -> 다음 PCB 소환
 ```
 
-라벨 = 트레이 번호: **0 정상, 1 파손, 2 누락, 3 조립 불량**. 인터페이스는 팀 확정본 `pcb_interfaces` (INTERFACE_PROMPT.md).
+라벨 = 트레이 번호: **0 정상, 1 폐기 (지금은 파손), 2 수리 가능: 누락, 3 수리 가능: 조립 불량**. v3 규칙(2026-11-30): 판정 1 이면 분기 → 폐기 상자, 0 / 2 / 3 이면 로봇팔이 그 트레이에 담는다. 인터페이스는 팀 확정본 `pcb_interfaces` (INTERFACE_PROMPT.md).
 
 ⑥ 을 보내는 노드는 Isaac(`isaac_cell`) 하나만 켠다. 웹 서버 PC 의 `snapshot_relay` 가 켜져 있으면 끈다 (둘이면 비전이 같은 사진을 두 번 받는다).
 
@@ -29,9 +29,13 @@ Isaac (10.10.0.2)                                              비전 PC
   - QoS: 팀 약속 `QoSProfile(depth=1, reliability=RELIABLE, durability=TRANSIENT_LOCAL)` 로 받으면 늦게 켜도 마지막 한 장을 받는다
     (RELIABLE + VOLATILE 로 받아도 연결은 된다)
   - `pcb_id`: Isaac 이 붙인 번호 (1 부터)
+  - `depth`: `sensor_msgs/Image` (2026-11-30 추가). 같은 순간의 깊이. 기본으로 채워져 온다. Isaac 을 `--no-depth` 로 켰을 때만 비어 있다 (5 절)
   - `image`: `sensor_msgs/Image`, **rgb8**, 640 x 480. `image.header.stamp` = 찍은 시각(시뮬레이션), `frame_id` = `inspection_camera`
   - OpenCV: `cv_bridge` 의 `imgmsg_to_cv2(msg.image, desired_encoding="bgr8")`
-  - 1 픽셀 = 0.355 mm, 사진 오른쪽 = 보드가 가는 쪽. 보드는 세로로 길게 약 60 x 144 px
+  - **1 픽셀 = 0.129 mm** (2026-11-30 에 확대. 그 전에는 0.355 mm), 사진 오른쪽 = 보드가 가는 쪽.
+    보드는 세로로 길게 약 164 x 398 px 로 사진 높이의 83 % 를 채운다 (전에는 약 60 x 144 px). 보이는 범위는 82.5 x 61.9 mm
+  - 보드는 사진 가운데에서 오른쪽으로 2.6 ~ 4.9 mm (20 ~ 38 px) 치우쳐 선다 (벨트가 서는 위치 오차). 위아래 여백은 약 41 px 씩
+  - **예전 크기의 사진으로 학습한 모델은 다시 맞춰야 한다** (보드가 약 2.75 배 크게 찍힌다). 예전 사진과 섞어 쓰지 말 것
 - 사진 한 장마다 `/vision/result` (`pcb_interfaces/msg/PcbResult`) 를 **한 번** 발행
   - `pcb_id`: 받은 사진의 `pcb_id` 그대로 (Isaac 은 pcb_id 로 짝짓는다. 순서는 상관없다)
   - `label`: 0 ~ 3 (그 밖의 값은 Isaac 이 버린다)
@@ -72,3 +76,60 @@ Isaac 로그에서 볼 것:
 ros2 topic echo /inspection/snapshot --field pcb_id
 ros2 topic pub --once /vision/result pcb_interfaces/msg/PcbResult "{pcb_id: 1, label: 2, confidence: 0.9}"
 ```
+
+## 5. 깊이 (기본으로 실려 온다. Isaac 을 `--no-depth` 로 켰을 때만 비어 있다)
+
+검사 사진 ⑥ (`PcbImage`) 에 **`depth` 칸**을 추가했다 (2026-11-30). 사진과 같은 순간의 깊이가 한 메시지에 같이 온다.
+`pcb_interfaces` 정의가 바뀌었으므로 **⑥ 을 주고받는 모든 PC 가 새 정의로 다시 빌드해야 한다** (전달 사항: [vision_team_notice.md](vision_team_notice.md)).
+
+```bash
+isaac_python run_scene.py --vision                  # 깊이 포함 (기본). 빼려면 --no-depth
+```
+
+```
+# PcbImage.msg
+int32 pcb_id
+uint8 line_id
+string board_type
+sensor_msgs/Image image
+sensor_msgs/Image depth      # 새로 추가
+```
+
+| 항목 | 값 |
+| --- | --- |
+| `depth.encoding` | **`32FC1`** (float32, little endian). `depth.step` = 가로 x 4 |
+| 크기 | `image` 와 같다 (640 x 480). 픽셀이 1:1 로 겹친다 |
+| 값 | 픽셀마다 카메라 면에서 물체까지의 수직 거리, 단위 **m** |
+| `depth.header` | `image.header` 와 같다 (stamp, frame_id) |
+| 깊이가 없을 때 | Isaac 을 `--no-depth` 로 켜면 `depth` 는 비어 있다: `depth.width == 0`. **받는 쪽은 먼저 이것을 확인한다** |
+| 메시지 크기 | 색 사진 0.92 MB + 깊이 1.23 MB = 약 2.15 MB (깊이 없이 0.92 MB) |
+
+높이로 바꾸기 (벨트 윗면 = 0):
+
+```python
+height_mm = (np.median(depth) - depth) * 1000.0     # 사진의 80 % 가 벨트라 가운데 값이 벨트까지의 거리 (약 0.2602 m)
+```
+
+- 기판 윗면은 약 0.98 mm, 가장 높은 부품(USB 커넥터)은 약 3.63 mm 로 나온다. 1 픽셀 = 0.129 mm
+- 시뮬레이션의 깊이에는 오차가 없다. 실제 깊이 카메라는 이 거리에서 0.1 mm 단위의 잡음이 있으니, 실제 적용을 볼 때는 잡음을 넣어서 시험할 것
+- 확인한 값 (2026-11-30): 정상 = 최고 3.627 mm, 1.3 mm 보다 높은 픽셀 15,313 개 / 누락(`PicoW_missing5`, USB 커넥터 없음) = 최고 3.465 mm, 12,739 개.
+  파손(`PicoW_Break2`)은 부품 높이는 정상과 같고 기판 픽셀 수만 줄었다 (61,349 → 60,355)
+
+받는 코드 예 (비전 노드의 ⑥ 콜백):
+
+```python
+import numpy as np
+
+def on_snapshot(self, msg):                              # msg: pcb_interfaces/msg/PcbImage
+    rgb = np.frombuffer(msg.image.data, dtype=np.uint8).reshape(msg.image.height, msg.image.width, 3)
+    height_mm = None
+    if msg.depth.width > 0:                              # 깊이가 실려 왔을 때만
+        depth = np.frombuffer(msg.depth.data, dtype="<f4").reshape(msg.depth.height, msg.depth.width)
+        height_mm = (np.median(depth) - depth) * 1000.0
+    ...                                                  # rgb (+ height_mm) 로 판정 -> /vision/result (msg.pcb_id)
+```
+
+- `cv_bridge` 로 받으려면 `imgmsg_to_cv2(msg.depth, desired_encoding="passthrough")` (float32 배열이 나온다)
+- 파일로 받으려면 Isaac 에서 `--save-images 폴더`: 색 사진과 같은 이름으로 `_depth.npy` (원본, m) 와 `_depth.png` (눈으로 보는 높이 사진. 벨트 = 검정, 4 mm 이상 = 흰색) 가 남는다.
+  학습 데이터는 `.npy` 를 쓸 것 (`.png` 는 8 비트로 줄인 미리보기다)
+- 확인: `ros2 topic echo /inspection/snapshot --field depth.encoding` 에 `32FC1` 이 나오면 깊이가 실려 오는 것이다 (빈 줄이면 `--no-depth` 로 켠 것)

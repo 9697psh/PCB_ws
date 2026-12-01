@@ -166,6 +166,80 @@ for piece in stage.GetPrimAtPath("/World/Factory").GetChildren():
             off += 1
 log(f"기둥 {off} 개 끔")
 
+# 지붕 떼기 (cfg.FACTORY_ROOF = False): 위에서 내려다볼 때 시야를 가리는 것을 모두 없앤다
+#   1) 통째로 끄기: 조각 안의 Mesh 중 바닥에서 FACTORY_ROOF_CUT_Z 보다 위에만 있는 것
+#      (지붕 겉면, 천장 판, 트러스, 천장 배관 / 환기 덕트 / 배선, 등기구 모형). FACTORY_ROOF_KEEP_NAMES 는 남긴다
+#   2) 면만 잘라 내기: 가장자리 칸은 벽과 천장이 한 메시라 통째로 끌 수 없다. 그 메시에서 CUT_Z 위에만 있는 면만 뺀다 (벽 면은 바닥부터라 남는다)
+#   실제로 빛을 내는 천장 조명(CeilingLights)은 지붕에 붙은 것이 아니라 따로 있는 RectLight 라 그대로 비춘다
+def cut_faces_above(mesh_prim, z_cut, xform_cache):
+    """메시에서 모든 꼭짓점이 z_cut(월드) 보다 높은 면을 뺀다. 뺀 면의 수를 돌려준다"""
+    import numpy as np
+
+    mesh = UsdGeom.Mesh(mesh_prim)
+    points, counts, indices = mesh.GetPointsAttr().Get(), mesh.GetFaceVertexCountsAttr().Get(), mesh.GetFaceVertexIndicesAttr().Get()
+    if not points or not counts or not indices:
+        return 0
+    counts, indices = np.array(counts), np.array(indices)
+    matrix = np.array(xform_cache.GetLocalToWorldTransform(mesh_prim))
+    world_z = np.array(points, dtype=float) @ matrix[:3, 2] + matrix[3, 2]
+    starts = np.concatenate([[0], np.cumsum(counts)[:-1]])
+    keep = np.minimum.reduceat(world_z[indices], starts) <= z_cut       # 면마다: 가장 낮은 꼭짓점이 z_cut 이하면 남긴다
+    if keep.all():
+        return 0
+    corner_keep = np.repeat(keep, counts)                              # 면의 꼭짓점마다 (faceVarying 값용)
+
+    def filtered(values, mask):
+        return type(values)([values[i] for i in np.nonzero(mask)[0].tolist()])
+
+    def filter_attr(attr, interpolation):
+        values = attr.Get()
+        if values is None:
+            return
+        if interpolation == UsdGeom.Tokens.faceVarying and len(values) == len(corner_keep):
+            attr.Set(filtered(values, corner_keep))
+        elif interpolation == UsdGeom.Tokens.uniform and len(values) == len(keep):
+            attr.Set(filtered(values, keep))
+
+    filter_attr(mesh.GetNormalsAttr(), mesh.GetNormalsInterpolation())
+    for primvar in UsdGeom.PrimvarsAPI(mesh_prim).GetPrimvars():
+        if not primvar.HasValue():
+            continue
+        filter_attr(primvar.GetIndicesAttr() if primvar.IsIndexed() else primvar.GetAttr(), primvar.GetInterpolation())
+    new_index = np.cumsum(keep) - 1                                    # 남은 면의 새 번호 (GeomSubset 용)
+    for subset in UsdGeom.Subset.GetAllGeomSubsets(mesh):
+        faces = subset.GetIndicesAttr().Get()
+        if faces is not None and subset.GetElementTypeAttr().Get() == UsdGeom.Tokens.face:
+            subset.GetIndicesAttr().Set([int(new_index[f]) for f in faces if keep[f]])
+    mesh.GetFaceVertexCountsAttr().Set(filtered(mesh.GetFaceVertexCountsAttr().Get(), keep))
+    mesh.GetFaceVertexIndicesAttr().Set(filtered(mesh.GetFaceVertexIndicesAttr().Get(), corner_keep))
+    return int((~keep).sum())
+
+
+if not cfg.FACTORY_ROOF:
+    cache = UsdGeom.BBoxCache(Usd.TimeCode.Default(), ["default", "render"])
+    xform_cache = UsdGeom.XformCache()
+    roof_prims, cut_prims = [], []
+    for piece in stage.GetPrimAtPath("/World/Factory").GetChildren():
+        for prim in Usd.PrimRange(piece):
+            if not prim.IsA(UsdGeom.Mesh):
+                continue
+            name = prim.GetName().lower()
+            bound = cache.ComputeWorldBound(prim).ComputeAlignedRange()
+            if bound.IsEmpty() or bound.GetMax()[2] <= cfg.FACTORY_ROOF_CUT_Z:
+                continue
+            if any(key in name for key in cfg.FACTORY_ROOF_KEEP_NAMES):
+                continue
+            if bound.GetMin()[2] > cfg.FACTORY_ROOF_CUT_Z:
+                roof_prims.append(prim)                                 # 통째로 위에 있다
+            elif (prim.GetParent().GetName().lower().startswith(cfg.FACTORY_ROOF_FACE_CUT_PARENT)
+                  and not any(key in name for key in cfg.FACTORY_ROOF_FACE_CUT_SKIP)):
+                cut_prims.append(prim)                                  # 벽과 한 덩어리: 위쪽 면만 자른다
+    cut_faces = sum(cut_faces_above(prim, cfg.FACTORY_ROOF_CUT_Z, xform_cache) for prim in cut_prims)
+    for prim in roof_prims:
+        prim.SetActive(False)
+    log(f"지붕 / 천장 구조물 {len(roof_prims)} 개 끔: {sorted({p.GetName() for p in roof_prims})}")
+    log(f"벽과 붙은 천장 면 {cut_faces} 개 잘라 냄 (메시 {len(cut_prims)} 개: {sorted({p.GetName() for p in cut_prims})})")
+
 # 바닥 충돌: 모듈 조각 바닥에 충돌체가 없을 수 있어서 z = 0 에 보이지 않는 충돌 평면을 깐다
 ground = UsdGeom.Plane.Define(stage, "/World/Factory/FloorCollision")
 ground.CreateAxisAttr("Z")
@@ -233,6 +307,25 @@ prop(f"{P}/QC/checkerboard", ISAAC + "Props/Camera/checkerboard_6x10.usd", (qx +
 # 3-4. AMR 통로 (라인 앞 -> 출하장): 바닥 노란 선. cfg.AMR_AISLE = [(x0, y0, x1, y1), ...] 통로 가운데 선의 꺾은선
 for i, ((x0, y0), (x1, y1)) in enumerate(zip(cfg.AMR_AISLE, cfg.AMR_AISLE[1:])):
     floor_line(f"{P}/AMRAisle/seg_{i}", x0, y0, x1, y1, yellow, 0.1)
+
+# 3-5. 수리 구역 (동쪽 빈 바닥, cfg.REPAIR_AREA): 바닥 파란 구역선, 수리대 (탁자 + 빈 트레이 + 부품 상자), AMR 정차 구역 (초록)
+#      AMR 이 수리 가능 트레이(2 누락, 3 조립 불량)를 여기로 싣고 온다. 갈림길에서 여기까지는 파란 통로 선
+blue = material("paint_blue", (0.12, 0.35, 0.8), 0.7)
+rx0, ry0, rx1, ry1 = cfg.REPAIR_AREA
+floor_rect(f"{P}/Repair/zone", rx0, ry0, rx1, ry1, blue, 0.1)
+bx, by = cfg.REPAIR_TABLE_XY
+box(f"{P}/Repair/repair_table/top", (1.2, 0.6, 0.03), (bx, by, 0.72 - 0.015), gray)
+for k, (lx, ly) in enumerate([(-0.55, -0.25), (-0.55, 0.25), (0.55, -0.25), (0.55, 0.25)]):
+    box(f"{P}/Repair/repair_table/leg_{k}", (0.04, 0.04, 0.705), (bx + lx, by + ly, 0.3525), gray)
+for k in range(2):                                                # 빈 트레이 두 더미 (누락용, 조립 불량용)
+    for h in range(3):
+        prop(f"{P}/Repair/repair_table/tray_{k}_{h}", "../assets/picow_tray/picow_tray.usd",
+             (bx - 0.42 + k * 0.28, by, 0.72 + 0.0055 * h), 90.0)
+prop(f"{P}/Repair/repair_table/parts_bin", ISAAC + "Props/KLT_Bin/small_KLT.usd", (bx + 0.35, by, 0.72 + 0.073), 90.0)
+sx, sy = cfg.AMR_STOPS["repair"][:2]                              # AMR 정차 구역: base_link 기준 뒤 1.12 m, 앞 0.32 m
+floor_rect(f"{P}/Repair/amr_stop_zone", sx - 1.25, sy - 0.45, sx + 0.45, sy + 0.45, green, 0.06)
+for i, ((x0, y0), (x1, y1)) in enumerate(zip(cfg.AMR_AISLE_REPAIR, cfg.AMR_AISLE_REPAIR[1:])):
+    floor_line(f"{P}/AMRAisle/repair_{i}", x0, y0, x1, y1, blue, 0.1)
 
 stage.GetRootLayer().Save()
 log(f"저장: {out}")

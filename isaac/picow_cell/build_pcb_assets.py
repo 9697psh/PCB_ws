@@ -2,17 +2,18 @@
 
 입력: assets/PicoW_asset/
           PicoW_normal.step                       정상
-          PicoW_Break/PicoW_Break1~5.step         파손
+          PicoW_Break/PicoW_Break1~5, BreakMinor1~5.step         파손
           PicoW_missing/PicoW_missing1~6.step     부품 누락
-          PicoW_AssebleError/PicoW_AssembleError1~3.step   조립 불량
+          PicoW_AssebleError/PicoW_AssembleError1~3, AssembleErrorMinor1~7.step, incline/*.step   조립 불량 (하위 폴더 포함)
 출력: assets/pcb/<종류>/<STEP 이름>_raw.usd     변환기 출력 그대로 (mm)
       assets/pcb/<종류>/<STEP 이름>.usd         씬에서 쓰는 파일 (m, 강체, 상자 충돌, 원점 = PCB 판 한가운데)
       <종류> = normal / break / missing / assemble_error  (cell_config.PCB_KINDS)
 
 실행 (새 터미널, ros_set 하지 말 것):
     cd ~/pcb_ws/isaac/picow_cell
-    isaac_python build_pcb_assets.py              # 15 개 전부 (몇 분 걸린다)
+    isaac_python build_pcb_assets.py              # 전부 (35 개. 몇 분 걸린다)
     isaac_python build_pcb_assets.py break        # 한 종류만
+    isaac_python build_pcb_assets.py --new        # 새로 넣은 STEP 만 (이미 변환한 것은 건너뛴다)
 
 다음 단계: isaac_python run_normal.py / run_break.py / run_missing.py / run_assemble_error.py
 """
@@ -132,6 +133,7 @@ def convert(kind, step_file):
 # ============================================================
 # 3. 고른 종류(인자가 없으면 전부)를 차례로 변환
 # ============================================================
+NEW_ONLY = "--new" in sys.argv[1:]
 kinds = [a for a in sys.argv[1:] if not a.startswith("-")] or list(cfg.PCB_KINDS)
 unknown = [k for k in kinds if k not in cfg.PCB_KINDS]
 if unknown:
@@ -148,6 +150,10 @@ for kind in kinds:
         continue
     done = 0
     for step_file in files:
+        usd_file = cfg.pcb_usd_file(kind, step_file)
+        if NEW_ONLY and usd_file.is_file() and usd_file.stat().st_mtime >= step_file.stat().st_mtime:
+            done += 1                                            # --new: 이미 변환한 것은 건너뛴다 (STEP 이 더 새것이면 다시 한다)
+            continue
         try:
             done += bool(convert(kind, step_file))
         except Exception:                                        # 하나가 실패해도 나머지는 계속한다

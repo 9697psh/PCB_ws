@@ -9,8 +9,9 @@
       ├── Conveyor/infeed, inspect, divert, pick, ramp   컨베이어 조각 (벨트마다 구간 MAIN / PICK / BRANCH)
       ├── InspectionBox          검사 박스 (상자 + Camera + 조명)
       ├── Diverter               분기 문 (kinematic 강체. 열면 정상 PCB 를 BRANCH 로 민다)
-      ├── NormalTray             정상 트레이 (분기 경사 벨트 끝의 상자. 정상 PCB 가 떨어져 쌓인다)
+      ├── ScrapBin               폐기 상자 (분기 경사 벨트 끝의 상자. 폐기 PCB 가 떨어져 쌓인다)
       ├── EndGuard               라인 끝 안전 막음 (벨트 끝에만, 밖으로 안 튀어나온다)
+      ├── BeltStopper            정지점 스토퍼 (벨트를 가로지르는 낮은 막대. 보드가 닿아 멈추며 반듯해진다)
       ├── Pedestal               로봇 받침대
       └── AMR_Dock               AMR 자리 (바닥 노란 테두리)
     /World/M0609, M0609_Line2, M0609_Line3   M0609 + UR10 흡착 그리퍼 (라인 북쪽)
@@ -217,7 +218,7 @@ white = color_material(stage, "box_white", (0.82, 0.83, 0.85), roughness=0.9)
 belt_black = color_material(stage, "belt_black", (0.05, 0.05, 0.055), roughness=0.8)
 frame_blue = color_material(stage, "frame_blue", (0.12, 0.3, 0.7), roughness=0.4, metallic=0.4)
 frame_dark = color_material(stage, "frame_dark_blue", (0.05, 0.08, 0.2), roughness=0.5, metallic=0.4)
-tray_green = color_material(stage, "tray_green", (0.15, 0.55, 0.3), roughness=0.6)
+bin_red = color_material(stage, "bin_red", (0.6, 0.12, 0.1), roughness=0.6)            # 폐기 상자
 machine = color_material(stage, "machine_body", (0.78, 0.8, 0.82), roughness=0.45, metallic=0.2)
 machine_blue = color_material(stage, "machine_blue", (0.1, 0.3, 0.65), roughness=0.5)
 lamp_colors = {name: color_material(stage, f"lamp_{name}", rgb, 0.3, emissive=tuple(v * 2.0 for v in rgb))
@@ -416,22 +417,31 @@ for i, line in enumerate(cfg.LINES):
     UsdShade.MaterialBindingAPI.Apply(blade.GetPrim()).Bind(gate_friction, UsdShade.Tokens.weakerThanDescendants, "physics")
     add_box(stage, prims["diverter"] + "/hub", (0.03, 0.03, 0.06), (0.0, 0.0, 0.02), dark, collide=False)
 
-    # 4-5. 정상 트레이: 경사 벨트 낮은 끝 아래로 앞쪽이 조금 들어가게 놓은 넓은 상자 (바닥 + 벽 4 개). 정상 PCB 가 떨어져 쌓인다
-    bin_x, bin_y = line["normal_bin"]
-    tl, tw, th = cfg.NORMAL_TRAY_SIZE
-    tray_box = UsdGeom.Xform.Define(stage, prims["normal_bin"])
+    # 4-5. 폐기 상자: 경사 벨트 낮은 끝 아래로 앞쪽이 조금 들어가게 놓은 넓은 상자 (바닥 + 벽 4 개). 폐기 PCB 가 떨어져 쌓인다
+    bin_x, bin_y = line["scrap_bin"]
+    tl, tw, th = cfg.SCRAP_BIN_SIZE
+    tray_box = UsdGeom.Xform.Define(stage, prims["scrap_bin"])
     tray_box.AddTranslateOp().Set(Gf.Vec3d(bin_x, bin_y, 0.0))
     tray_box.AddRotateZOp().Set(cfg.BRANCH_HEADING)
     WT = 0.01
-    add_box(stage, prims["normal_bin"] + "/floor", (tl, tw, 0.04), (0, 0, WT - 0.02), tray_green)   # 두껍게 (떨어지는 보드가 뚫지 않게)
-    add_box(stage, prims["normal_bin"] + "/wall_in", (WT, tw, th), (-tl / 2 + WT / 2, 0, th / 2), tray_green)
-    add_box(stage, prims["normal_bin"] + "/wall_out", (WT, tw, th), (tl / 2 - WT / 2, 0, th / 2), tray_green)
-    add_box(stage, prims["normal_bin"] + "/wall_l", (tl, WT, th), (0, tw / 2 - WT / 2, th / 2), tray_green)
-    add_box(stage, prims["normal_bin"] + "/wall_r", (tl, WT, th), (0, -tw / 2 + WT / 2, th / 2), tray_green)
+    add_box(stage, prims["scrap_bin"] + "/floor", (tl, tw, 0.04), (0, 0, WT - 0.02), bin_red)   # 두껍게 (떨어지는 보드가 뚫지 않게)
+    add_box(stage, prims["scrap_bin"] + "/wall_in", (WT, tw, th), (-tl / 2 + WT / 2, 0, th / 2), bin_red)
+    add_box(stage, prims["scrap_bin"] + "/wall_out", (WT, tw, th), (tl / 2 - WT / 2, 0, th / 2), bin_red)
+    add_box(stage, prims["scrap_bin"] + "/wall_l", (tl, WT, th), (0, tw / 2 - WT / 2, th / 2), bin_red)
+    add_box(stage, prims["scrap_bin"] + "/wall_r", (tl, WT, th), (0, -tw / 2 + WT / 2, th / 2), bin_red)
 
     # 4-6. 라인 끝 안전 막음: 벨트 끝 바로 앞, 벨트 폭 안쪽, 벨트 위로 8 mm (평소에는 PICK 정지점에서 서므로 닿지 않는다)
     add_box(stage, f"{root}/EndGuard", (0.006, 2 * cfg.BELT_HALF_WIDTH - 0.01, 0.012),
             (cfg.END_GUARD_X, y, cfg.BELT_TOP_Z + 0.002), orange)
+
+    # 4-6b. 정지점 스토퍼: 벨트를 가로지르는 낮은 막대 (벨트 위로 2 mm, 4 mm 는 벨트 속에 묻는다 -> 보드가 밑으로 끼지 않는다)
+    #   보드 앞변이 여기 닿아 멈추면서 반듯해진다. 미끄러운 재질이라 보드가 막대에 붙어 돌기 쉽다
+    if cfg.PICK_STOPPER:
+        SUNK = 0.004
+        stopper = add_box(stage, f"{root}/BeltStopper",
+                          (cfg.STOPPER_THICKNESS, 2 * cfg.BELT_HALF_WIDTH - 0.01, cfg.STOPPER_HEIGHT + SUNK),
+                          (cfg.STOPPER_BAR_X, y, cfg.BELT_TOP_Z + (cfg.STOPPER_HEIGHT - SUNK) / 2), yellow)
+        UsdShade.MaterialBindingAPI.Apply(stopper.GetPrim()).Bind(gate_friction, UsdShade.Tokens.weakerThanDescendants, "physics")
 
     # 4-7. 로봇 받침대 + 로봇 (라인 북쪽)
     rx, ry = line["robot"]
@@ -457,7 +467,7 @@ for i, line in enumerate(cfg.LINES):
                                ("line_back", (LINE_W, 2 * w, 0.002), (x0, 0, 0.002))]:
         add_box(stage, f"{prims['dock_mark']}/{name}", size, center, yellow, collide=False)
     log(f"라인 {i + 1} (y {y}): 컨베이어 {cfg.LINE_START_X} ~ {cfg.LINE_END_X}, 분기 문 x {px:.2f}, "
-        f"정지점 x {cfg.PICK_X:.2f}, 정상 트레이 ({bin_x:.2f}, {bin_y:.2f}), 로봇 ({rx:.2f}, {ry:.2f}), "
+        f"정지점 x {cfg.PICK_X:.2f}, 폐기 상자 ({bin_x:.2f}, {bin_y:.2f}), 로봇 ({rx:.2f}, {ry:.2f}), "
         f"AMR 자리 ({dx_:.2f}, {dy_:.2f}), 덮개 {covers} 개 회색")
 
 # 로봇 관절을 대기 자세로 (라인 2, 3 로봇은 명령을 안 받으므로 이 자세로 서 있는다)
@@ -505,11 +515,11 @@ p1 = cfg.line_prims(0)
 for path in [cfg.AMR_PRIM, *[p for tray in cfg.TRAYS.values() for p in tray[:3]], *cfg.ROBOT_PRIMS,
              cfg.SURFACE_GRIPPER_PRIM, cfg.SUCTION_TCP_PRIM, *[b[0] for z in p1["zone_belts"].values() for b in z],
              f"{cfg.PARTS_PRIM}/picow_00", cfg.INSPECT_BOX_PRIM, cfg.INSPECT_CAMERA_PRIM, cfg.DIVERTER_PRIM,
-             cfg.NORMAL_BIN_PRIM]:
+             cfg.SCRAP_BIN_PRIM]:
     prim = check.GetPrimAtPath(path)
     log(f"  {'OK ' if prim and prim.IsActive() else '없음'} {path} [{prim.GetTypeName() if prim else ''}]")
 for name, path in [("라인 1 컨베이어", p1["conveyor"]), ("경사 벨트", p1["conveyor"] + "/ramp"),
-                   ("정상 트레이", p1["normal_bin"]), ("투입 장비", p1["root"] + "/Infeed"), ("로봇", cfg.ROBOT_PRIM),
+                   ("폐기 상자", p1["scrap_bin"]), ("투입 장비", p1["root"] + "/Infeed"), ("로봇", cfg.ROBOT_PRIM),
                    ("AMR", cfg.AMR_PRIM)]:
     log(f"  {name}: {world_range(check, path)}")
 for zone, belts in p1["zone_belts"].items():
@@ -537,7 +547,8 @@ try:
         draw.rectangle([int((x_min - gx0) / res), H - 1 - int((y_max - gy0) / res),
                         int((x_max - gx0) / res), H - 1 - int((y_min - gy0) / res)], fill=value)
 
-    BAND = 0.35                                                  # 벽 앞 띠 (벽에 붙은 전기함 등)
+    BAND = 0.10                                                  # 칸 가장자리에서 벽면까지. AMR 라이다(높이 8 cm)로 잰 값: 남 0.10, 서 0.11, 동 0.11, 북 0.10
+    #   (0.35 로 두었더니 AMCL 이 벽에 맞추느라 위치를 0.2 ~ 0.25 m 틀리게 잡았다. 2026-11-30)
     for (c, r) in cfg.FACTORY_CELLS:
         x0_, y0_ = cfg.FACTORY_X0 + c * cfg.FACTORY_CELL, cfg.FACTORY_Y0 + r * cfg.FACTORY_CELL
         rect(x0_, y0_, x0_ + cfg.FACTORY_CELL, y0_ + cfg.FACTORY_CELL, 254)
@@ -556,13 +567,15 @@ try:
     for i in range(cfg.LINE_COUNT):
         root = cfg.line_prims(i)["root"]
         obstacles += [f"{root}/Conveyor/{p}" for p in [*cfg.LINE_PIECES, "ramp/legs"]]
-        obstacles += [f"{root}/Infeed", f"{root}/Pedestal", f"{root}/NormalTray"]
+        obstacles += [f"{root}/Infeed", f"{root}/Pedestal", f"{root}/ScrapBin"]
     props = check.GetPrimAtPath("/World/FactoryProps")
     for group in props.GetChildren() if props else []:
         if group.GetName() == "AMRAisle":
             continue
         for p in group.GetChildren():
-            if "zone" not in p.GetName():
+            if p.GetName() == "sign":                            # 구역 표지판: 바닥에 닿는 것은 기둥뿐이다 (색 판은 1.9 m 높이)
+                obstacles.append(str(p.GetPath()) + "/post")
+            elif "zone" not in p.GetName():
                 obstacles.append(str(p.GetPath()))
     for path in obstacles:
         (ox0, oy0, oz0), (ox1, oy1, _) = world_range(check, path)

@@ -1,6 +1,6 @@
 # Isaac 셀이 맡는 팀 규약 (③④⑤⑥⑧⑨⑭)
 
-인터페이스 정의: `~/pcb_ws/src/pcb_interfaces` (팀 확정본. 기준 문서: INTERFACE_PROMPT.md, 관리 yuchan). 라벨 = 트레이 번호: **0 정상, 1 파손, 2 누락, 3 조립 불량**.
+인터페이스 정의: `~/pcb_ws/src/pcb_interfaces` (팀 확정본. 기준 문서: INTERFACE_PROMPT.md, 관리 yuchan). 라벨 = 트레이 번호: **0 정상, 1 폐기 (지금은 파손), 2 수리 가능: 누락, 3 수리 가능: 조립 불량** (v3, 2026-11-30. 번호와 메시지 형식은 그대로이고 1 번의 뜻과 경로 규칙만 바뀌었다. 아래 "v3 규칙" 참고).
 코드: `run_scene.py` 의 `TeamLink`. 토픽 이름은 `cell_config.py` 에 모여 있다.
 
 ## 실행
@@ -28,7 +28,18 @@ isaac_python run_scene.py --team            # 보드 0 개, 벨트 멈춤으로 
 | ⑭ | `/sim/ground_truth` | `PcbResult` | 소환할 때 정답 라벨 (`confidence` 1.0) |
 | ⑦ | `/vision/result` | `PcbResult` | 원래 cell_manager 몫이라 평소에는 구독하지 않는다. `--vision` (cell_manager 없이 비전과 바로 시험)일 때만 받아 이 판정대로 담는다: [vision_test.md](vision_test.md) |
 
-- 트레이: AMR 리프트 위 앞에서부터 0 정상(초록 턱) / 1 파손(빨강) / 2 누락(노랑) / 3 조립 불량(파랑), 각 포켓 10 개.
+- 트레이: AMR 리프트 위 앞에서부터 0 정상(초록 턱) / 1 폐기 예비(빨강) / 2 수리-누락(노랑) / 3 수리-조립 불량(파랑), 각 포켓 10 개.
+- **v3 규칙 (2026-11-30, Isaac 쪽 먼저 반영. 팀 확인 필요)**
+  - 경로 ⑮: **폐기(1) → BRANCH** (분기 벨트 → 폐기 상자), **정상(0) / 수리 가능(2, 3) → PICK** (로봇팔 앞). v2 까지는 정상(0) → BRANCH 였다.
+  - 분류 ⑨: 시스템 모니터는 이제 **정상(0)도** 로봇에 분류 요청을 보내야 한다 (`tray_id` 0).
+  - ⑧ `PLACE_TRAY` 는 이제 "폐기 상자에 떨어졌다"는 뜻이다 (v2: 정상 트레이에 들어갔다).
+  - 트레이 1 은 평소에 안 쓴다. 판정이 늦어 폐기 보드가 팔 앞까지 왔을 때만 담는다.
+  - 이 규칙 때문에 고친 `pcb_interfaces` 파일은 없다 (깊이 때문에 `PcbImage.msg` 만 고쳤다. 아래). `PcbRoute.msg` 의 주석 ("정상: 분기 벨트로", "불량: 로봇팔 앞으로")과 `PcbArrived.msg` 의 `PLACE_TRAY` 주석, `PcbResult.DAMAGED` 의 뜻을 팀에서 고쳐야 한다.
+- **검사 카메라 변경 (2026-11-30)**: ⑤ ⑥ 의 형식(rgb8 640 x 480)은 그대로이고 확대만 했다. 1 픽셀 0.355 mm → **0.129 mm**, 보드가 사진 높이의 83 % (약 164 x 398 px).
+- **깊이 (2026-11-30, `PcbImage` 에 `depth` 칸 추가. Isaac 쪽 제안, 팀 확인 필요)**: `PcbImage.msg` 맨 끝에 `sensor_msgs/Image depth` 를 넣었다.
+  Isaac 은 ⑥ 을 보낼 때 **기본으로** 같은 순간의 깊이(32FC1, 단위 m, `image` 와 같은 크기·같은 header)를 싣는다. `--no-depth` 로 켜면 비워서 보낸다 (`depth.width == 0`). 메시지는 약 2.15 MB (깊이 없이 0.92 MB).
+  **정의가 바뀌었으므로 ⑥ 을 주고받는 모든 PC (비전, 웹 서버, 시스템 모니터) 가 새 정의로 다시 빌드해야 한다.** 정의가 서로 다른 PC 사이에서는 ⑥ 이 전달된다고 보장할 수 없다.
+  이 PC 에서는 두 번 빌드했다 (`colcon build`, `build_interfaces_isaac.sh`). 자세한 것: [vision_test.md](vision_test.md) 5 절, [vision_team_notice.md](vision_team_notice.md)
 - 트레이가 다 찬 뒤 또 담으라고 하면 그 트레이를 비우고 담는다 (`cell_config.TEAM_AUTO_EMPTY_TRAY`, 시뮬레이션 편의. 끄면 실패로 돌려준다).
 - 한 장 흐름 (cell_manager 쪽 예): `conveyor/run true` -> `spawn_one` (pcb_id 받음) -> (`snapshot` -> 비전 -> `vision/result`) -> `at_work` -> `robot/sort` -> 결과 -> 다음 `spawn_one`.
 - PCB 는 검사 박스 입구 바로 앞(촬영 위치에서 0.2 m 앞, `cell_config.TEAM_SPAWN_X`)에 놓는다.
@@ -39,4 +50,4 @@ isaac_python run_scene.py --team            # 보드 0 개, 벨트 멈춤으로 
 
 - ⑧ `at_work` 를 스토퍼 도착으로 둔 것 (검사 위치 도착이 아니라)
 - 검사 박스에서 Isaac 이 스스로 벨트를 잠깐 세우는 것 (cell_manager 가 세우지 않아도 사진이 찍힌다)
-- ⑬ `/amr/move_tray` (AMR) 는 Isaac 쪽에 아직 없다 (AMR 은 Nav2 `/cmd_vel` 로 움직인다)
+- ⑬ `/amr/move_tray` (`MoveTray`) 서버는 아직 없다 (누가 만들지 미정). AMR 은 Nav2 로 움직이고, 출하장 / 수리 구역 왕복 주행과 목적지 좌표는 [amr_nav.md](amr_nav.md) 에 있다

@@ -2,9 +2,10 @@
 
 씬: scenes/pcb_factory.usd  (build_factory_env.py -> build_scene.py 가 만든다). 라인 1 (Pico W) 을 움직인다
     투입 장비에서 PCB 가 나온다 -> 검사 박스에서 MAIN 구간이 서고 카메라로 찍는다 -> 분기 문에서 경로가 갈린다
-      정상 (route branch): 분기 문이 열려 BRANCH 구간(내려가는 벨트)을 타고 정상 트레이(상자)에 떨어져 쌓인다
-      불량 (route pick):   PICK 구간을 타고 로봇팔 앞 정지점에 오면 PICK 구간이 곧바로 선다 ->
-                           M0609(+UR10 흡착 그리퍼)가 집어 AMR(iw_hub) 위 불량 트레이(파손 / 누락 / 조립 불량) 포켓에 놓는다
+      폐기 (route branch):          분기 문이 열려 BRANCH 구간(내려가는 벨트)을 타고 폐기 상자에 떨어진다
+      정상 / 수리 가능 (route pick): PICK 구간을 타고 로봇팔 앞 정지점에 오면 PICK 구간이 곧바로 선다 ->
+                           M0609(+UR10 흡착 그리퍼)가 집어 AMR(iw_hub) 위 트레이(0 정상 / 2 수리-누락 / 3 수리-조립 불량) 포켓에 놓는다
+      (처리 규칙 v3 = cell_config.ROUTE_OF_LABEL. v2 까지는 반대였다: 정상이 분기 -> 상자, 불량을 팔이 담았다)
     벨트 구간 (cell_config.ZONES): main 1, pick 2, branch 3. 명령(command_zone)과 현장 정지(검사 촬영, 경로 대기,
     정지점 도착)를 따로 들고 있다가 "명령이 켜짐이고 현장 정지가 없을 때"만 돈다 (팀 규약 v0.3 PLAN)
     AMR 은 예제와 같은 ROS 토픽(/cmd_vel, /chassis/odom, /tf, 라이다)으로 움직인다 -> Nav2 그대로 사용
@@ -14,15 +15,15 @@
     cd ~/pcb_ws/isaac/picow_cell
     isaac_python run_scene.py --team                 # 팀 규약 모드: cell_manager 의 신호대로 움직인다 (아래)
     isaac_python run_scene.py                        # 씬만 실행. 벨트가 돌고 AMR 은 ROS 명령을 기다린다
-    isaac_python run_scene.py --no-ros --demo --pcb mixed   # 데모: 정상은 분기 -> 정상 트레이, 불량은 팔 -> AMR 트레이
+    isaac_python run_scene.py --no-ros --demo --pcb mixed   # 데모: 폐기는 분기 -> 폐기 상자, 정상 / 수리 가능은 팔 -> AMR 트레이
     isaac_python run_scene.py --headless --test      # 화면 없이 자체 점검 (PASS/FAIL 출력)
     isaac_python run_scene.py --headless --record docs   # 데모를 영상(mp4, gif)으로 녹화
     isaac_python run_break.py                        # 불량 보드만 올려서 실행 (run_normal / run_missing / run_assemble_error 도 같다)
 
 옵션:
     --amr-at-dock   AMR(과 트레이)을 셀 앞 정차 위치에서 시작 (씬 파일은 바꾸지 않는다)
-    --demo          데모: 벨트 위 보드를 종류대로 보낸다 (정상 -> 분기 -> 정상 트레이, 불량 -> 팔 -> 그 종류 트레이)
-                    --pcb 가 없으면 보드가 기본 Pico W(정상)라 모두 분기로 간다. 팔까지 보려면 --pcb mixed / break ...
+    --demo          데모: 벨트 위 보드를 종류대로 보낸다 (폐기 -> 분기 -> 폐기 상자, 정상 / 수리 가능 -> 팔 -> 그 종류 트레이)
+                    --pcb 가 없으면 보드가 기본 Pico W(정상)라 모두 팔 앞으로 간다. 분기까지 보려면 --pcb mixed / break ...
     --quit-when-done  --demo 가 끝나면 종료 (화면 없이 시험할 때)
     --no-ros        ROS2 bridge 를 켜지 않는다 (AMR 의 ROS 그래프는 동작하지 않는다)
     --shots DIR     전체 보기 카메라 사진을 DIR 에 저장 (--test 와 같이)
@@ -48,6 +49,7 @@
     ④ /conveyor/run                ConveyorRun        받음  zone 0(전체) / 1(MAIN) 만 벨트에 적용. 2 PICK / 3 BRANCH 는 이 씬에 없어 무시
     ⑤ /inspection/camera/image_raw sensor_msgs/Image  보냄  검사 카메라 영상 (약 10 Hz, 웹 / 모니터용)
     ⑥ /inspection/snapshot         PcbImage           보냄  보드가 검사 박스 가운데에서 찍힐 때 사진 한 장 (pcb_id, line_id, board_type 포함)
+                                                            depth 칸에 같은 순간의 깊이 (32FC1, m) 를 같이 싣는다 (--no-depth 면 비운다)
     ⑧ /conveyor/arrived            PcbArrived         보냄  INSPECT (사진 찍음), PICK (스토퍼 = 팔이 집는 자리 도착)
     ⑨ /robot/sort                  action SortPcb     받음  그 pcb_id 보드를 집어 label(0 정상 / 1 파손 / 2 누락 / 3 조립 불량) 트레이에.
                                                             피드백 picked: 보드를 벨트에서 들어 올리면 true
@@ -55,7 +57,8 @@
     ⑰ /cell/estop_state            std_msgs/Bool      받음  true: 벨트 정지, 팔 그 자리 정지, 소환·분류 거절 / false: 멈추기 전 상태로
     ⑭ /sim/ground_truth            PcbResult          보냄  소환한 PCB 의 정답 라벨
     ⑦ /vision/result               PcbResult          받음  비전 판정 (--vision 에서 이대로 담는다)
-    --save-images DIR  검사 박스 카메라가 찍은 사진을 DIR 에 png 로 저장
+    --save-images DIR  검사 박스 카메라가 찍은 사진을 DIR 에 png 로 저장 (깊이는 같은 이름 + _depth.npy / _depth.png)
+
     --quit-when-inspected   벨트 위 보드를 모두 찍으면 종료
 
 다른 코드에서 쓰기:
@@ -87,11 +90,25 @@ parser.add_argument("--team", action="store_true", help="팀 규약 모드 (cell
 parser.add_argument("--belt-on", action="store_true", help="--team 에서 벨트를 켠 채로 시작")
 parser.add_argument("--vision", action="store_true", help="비전 연동 시험 (cell_manager 없이 비전 판정대로 분류)")
 parser.add_argument("--save-images", type=str, default="", help="검사 카메라 사진을 저장할 폴더")
+parser.add_argument("--depth", dest="depth", action="store_true", default=True,
+                    help="(기본으로 켜져 있다) 검사 카메라의 깊이도 찍는다: --save-images 폴더에 _depth.npy / _depth.png 저장, "
+                         "ROS 를 켰으면 사진 ⑥ (PcbImage) 의 depth 칸에 실어 보낸다 (32FC1, m)")
+parser.add_argument("--no-depth", dest="depth", action="store_false",
+                    help="깊이를 찍지 않는다 (⑥ 의 depth 칸은 비워서 보낸다. 깊이 파일도 안 남는다)")
 parser.add_argument("--quit-when-inspected", action="store_true", help="벨트 위 보드를 모두 찍으면 종료")
 parser.add_argument("--quit-when-done", action="store_true", help="--demo 가 끝나면 종료")
 parser.add_argument("--default-route", choices=["pick", "branch"], default=None,
                     help="--team 에서 ⑮ 경로가 안 와도 이쪽으로 (pick = 예전처럼 모두 팔 앞, cell_manager use_branch:=false 용)")
 parser.add_argument("--trace", action="store_true", help="1 초마다 보드 위치, 구간 상태, 분기 문 각도를 출력 (문제 찾기용)")
+parser.add_argument("--no-inspect-camera", action="store_true",
+                    help="검사 카메라를 만들지 않는다 (사진, 깊이, ⑤ 영상, ⑥ 스냅숏이 안 나온다). 보드 없이 AMR 주행만 시험할 때 쓴다: "
+                         "카메라 렌더링이 빠져 시뮬레이션이 빨리 돈다")
+parser.add_argument("--no-viewport", action="store_true",
+                    help="--headless 와 같이: 화면(뷰포트)을 그리지 않아 시뮬레이션이 빨리 돈다. 검사 카메라, 라이다, ROS 는 그대로다")
+parser.add_argument("--render-every", type=int, default=1,
+                    help="물리 N 걸음마다 한 번만 화면 / 카메라 / 라이다 / ROS 를 갱신한다 (기본 1 = 매번). "
+                         "크게 하면 시뮬레이션이 빨리 돌지만 ROS 토픽(odom, tf, 라이다)이 그만큼 드물게 나온다. "
+                         "주의: 2 이상이면 라이다 스캔이 번져 Nav2 장애물 지도에 가짜 장애물이 찍힌다 (2026-12-01 확인). AMR 주행 시험에는 쓰지 말 것")
 args, _ = parser.parse_known_args()
 if args.vision:
     args.team, args.belt_on = True, True  # 팀 규약 통신 위에서 돈다. 벨트는 계속 켠다
@@ -114,7 +131,9 @@ if args.test or args.record:
 # ============================================================
 from isaacsim import SimulationApp
 
-simulation_app = SimulationApp({"headless": args.headless})
+simulation_app = SimulationApp({"headless": args.headless,
+                                # --no-viewport: 화면(뷰포트)을 그리지 않는다. 검사 카메라와 라이다는 그대로 그린다 (화면 없이 시험을 빨리 돌릴 때)
+                                "disable_viewport_updates": bool(args.headless and args.no_viewport)})
 
 # ============================================================
 # 2. 확장 켜기 (다른 Isaac 모듈 import 보다 먼저)
@@ -185,6 +204,7 @@ class PicowCell:
         self.q_cmd = np.radians(cfg.HOME_DEG)                     # 마지막으로 보낸 관절 명령 (rad)
         self.tcp_cmd, home_rot = self.ik.compute_forward_kinematics("suction_tcp", self.q_cmd)
         self.tool_down = rot_matrices_to_quats(home_rot)          # 컵이 아래를 보는 방향 = 대기 자세의 방향 (w, x, y, z)
+        self.tool_yaw = 0.0                                       # 컵을 수직축(월드 z)으로 더 돌린 각도 (deg). 0 = 대기 자세의 방향
 
         # 흡착 그리퍼, 트레이, AMR
         self.gripper = GripperView(paths=cfg.SURFACE_GRIPPER_PRIM)
@@ -221,7 +241,7 @@ class PicowCell:
         self.gate_target = cfg.DIVERTER_CLOSED_YAW
         self._gate_pos = np.array([*cfg.LINES[0]["diverter_pivot"], cfg.BELT_TOP_Z])
         self._apply_gate_pose()                   # 물리와 화면을 닫힘 자세로 맞춘다 (Stop -> Play 뒤에도)
-        self.routes = {}                          # 보드 경로 -> "branch" (정상) / "pick" (불량). set_route() 로 넣는다
+        self.routes = {}                          # 보드 경로 -> "branch" (폐기) / "pick" (정상 / 수리 가능). set_route() 로 넣는다
         self.route_policy = None                  # 경로를 모를 때 부르는 함수 (보드 경로 -> "branch" / "pick" / None)
         self.default_route = "pick"               # policy 도 없을 때 (예전처럼 모두 팔 앞으로. 팀 패치 호환 모드)
         self.admitted = set()                     # 분기 구간에 들여보낸 보드들 (모두 같은 경로. 분기를 다 지나가면 빠진다)
@@ -229,13 +249,21 @@ class PicowCell:
         self.waiting_route = None                 # 경로를 기다리며 분기 앞에 서 있는 보드
         self.board_at_pick = None                 # 로봇팔 앞 정지점에 서 있는 보드
         self.auto_release_pick = True             # 정지점 보드가 들려 나가면 PICK 현장 정지를 저절로 푼다
-        self.normal_count = 0                     # 정상 트레이에 떨어진 보드 수
+        self.scrap_count = 0                      # 폐기 상자에 떨어진 보드 수
         self.arrived = set()                      # (보드, 장소) 를 이미 알린 것
+        self._pick_watch = {}                     # 스토퍼에 닿는 중인 보드 -> [x, y, yaw, 멈춰 있던 시간, 구역에 들어온 뒤 시간]
         self.on_arrived = None                    # 보드가 장소에 왔을 때 부를 함수 (보드 경로, "DIVERTER" / "PICK" / "TRAY")
 
         # 검사 박스: 카메라 + 자동 검사 (물리 한 걸음마다 _inspection_step 이 불린다)
-        self.inspect_camera = Camera(prim_path=cfg.INSPECT_CAMERA_PRIM, resolution=cfg.INSPECT_CAMERA_RESOLUTION)
-        self.inspect_camera.initialize()
+        self.inspect_camera = None                # --no-inspect-camera: 카메라 없이 (AMR 주행 시험용. 보드를 흘리면 검사가 끝나지 않는다)
+        if not getattr(args, "no_inspect_camera", False):
+            self.inspect_camera = Camera(prim_path=cfg.INSPECT_CAMERA_PRIM, resolution=cfg.INSPECT_CAMERA_RESOLUTION)
+            self.inspect_camera.initialize()
+        # 탑뷰 카메라의 깊이도 찍는다 (기본. --no-depth 로 끈다)
+        self.depth_enabled = bool(getattr(args, "depth", False)) and self.inspect_camera is not None
+        if self.depth_enabled:
+            self.inspect_camera.add_distance_to_image_plane_to_frame()
+        self.last_inspection_depth = None         # 마지막 검사 때의 깊이 (세로 x 가로, float32, m). TeamLink 가 보낸다
         self.detect = detect_board                # 검출 함수: 사진(H x W x 3, uint8) -> dict. 팀의 모델로 바꿔 끼운다
         self.auto_inspect = True
         self.inspection_results = {}              # 보드 경로 -> detect() 가 돌려준 dict (+ "board_xy": 찍을 때 보드의 실제 위치)
@@ -303,7 +331,7 @@ class PicowCell:
 
     # ---------- 분기 ----------
     def set_route(self, board, route):
-        """보드의 경로를 정한다: "branch" (정상 -> 정상 트레이) / "pick" (불량 -> 로봇팔 앞). 팀 규약 ⑮"""
+        """보드의 경로를 정한다: "branch" (폐기 -> 폐기 상자) / "pick" (정상 / 수리 가능 -> 로봇팔 앞). 팀 규약 ⑮"""
         assert route in ("branch", "pick")
         self.routes[board] = route
 
@@ -365,7 +393,7 @@ class PicowCell:
             self.on_arrived(board, place)
 
     def _line_step(self, dt):
-        """물리 한 걸음마다: 검사 촬영 -> 분기 문 -> 정지점 -> 정상 트레이 (실물의 구간 센서 + PLC 역할)"""
+        """물리 한 걸음마다: 검사 촬영 -> 분기 문 -> 정지점 -> 폐기 상자 (실물의 구간 센서 + PLC 역할)"""
         self._inspection_step(dt)
         boards = self.boards()
 
@@ -408,7 +436,27 @@ class PicowCell:
                     self.hold("at_pick", "pick", False)
         if self.board_at_pick is None:
             for board, pos in boards:
-                if self._on_main(pos) and pos[0] >= cfg.PICK_X - cfg.PICK_STOP_LEAD:
+                if not self._on_main(pos):
+                    continue
+                if cfg.PICK_STOPPER:
+                    # 스토퍼 방식: 보드가 스토퍼에 닿아 반듯해질 때까지 벨트가 계속 밀어 준다.
+                    #   보드가 PICK_SETTLE_TIME 동안 거의 안 움직이면 (또는 PICK_SETTLE_TIMEOUT 이 지나면) PICK 을 세운다
+                    if pos[0] < cfg.PICK_X - cfg.PICK_SETTLE_ZONE:
+                        continue
+                    yaw = prim_yaw(self.stage, board)
+                    last = self._pick_watch.get(board)
+                    if last is None:
+                        self._pick_watch[board] = [pos[0], pos[1], yaw, 0.0, 0.0]
+                        continue
+                    still = abs(pos[0] - last[0]) < 0.0001 and abs(pos[1] - last[1]) < 0.0001 and abs(yaw - last[2]) < 0.1
+                    last[:3] = [pos[0], pos[1], yaw]
+                    last[3] = last[3] + dt if still else 0.0
+                    last[4] += dt
+                    arrived = last[3] >= cfg.PICK_SETTLE_TIME or last[4] >= cfg.PICK_SETTLE_TIMEOUT
+                else:
+                    arrived = pos[0] >= cfg.PICK_X - cfg.PICK_STOP_LEAD   # 스토퍼 없이: 정지점에 오면 곧바로 세운다
+                if arrived:
+                    self._pick_watch.pop(board, None)
                     self.board_at_pick = board
                     self.hold("at_pick", "pick", True)
                     self._notify(board, "PICK")
@@ -419,11 +467,11 @@ class PicowCell:
             for b, p in boards)
         self.hold("pick_queue", "divert_main", queue)
 
-        # 정상 트레이 도착
-        bx, by = cfg.LINES[0]["normal_bin"]
+        # 폐기 상자 도착 (팀 규약 ⑧ 의 장소 이름은 그대로 TRAY 다)
+        bx, by = cfg.LINES[0]["scrap_bin"]
         for board, pos in boards:
             if pos[2] < 0.15 and np.hypot(pos[0] - bx, pos[1] - by) < 0.32 and (board, "TRAY") not in self.arrived:
-                self.normal_count += 1
+                self.scrap_count += 1
                 self._notify(board, "TRAY")
 
     def release_pick(self):
@@ -467,10 +515,34 @@ class PicowCell:
 
     def inspection_image(self):
         """검사 박스 카메라가 지금 보는 사진 (세로 x 가로 x 3, uint8, RGB). 아직 준비 전이면 None"""
+        if self.inspect_camera is None:
+            return None
         rgba = self.inspect_camera.get_rgba()
         if rgba is None or not len(rgba):
             return None
         return np.asarray(rgba)[:, :, :3].astype(np.uint8)
+
+    def inspection_depth(self):
+        """검사 박스 카메라의 깊이 (세로 x 가로, float32, m): 픽셀마다 카메라 면에서 물체까지의 수직 거리
+
+        --no-depth 로 껐으면 None. 벨트 윗면이 약 0.2602, 그보다 가까우면 그만큼 높은 것이다 (height_from_depth).
+        잡힌 것이 없는 픽셀은 0
+        """
+        if not self.depth_enabled:
+            return None
+        depth = self.inspect_camera.get_depth()
+        if depth is None or not len(depth):
+            return None
+        return np.nan_to_num(np.asarray(depth, dtype=np.float32), nan=0.0, posinf=0.0, neginf=0.0)
+
+    @staticmethod
+    def height_from_depth(depth):
+        """깊이 (m) -> 벨트 윗면에서의 높이 (mm). 기판 윗면 약 1 mm, 부품은 그 위
+
+        벨트까지의 거리는 사진에서 잰다 (가운데 값. 사진의 80 % 가 벨트다). 설정값 0.26 m 를 그대로 쓰면 약 0.24 mm 어긋난다
+        """
+        depth = np.asarray(depth, dtype=np.float32)
+        return (float(np.median(depth)) - depth) * 1000.0
 
     def _inspection_step(self, dt):
         """보드가 촬영 위치에 오면: 벨트 정지 -> 잠깐 기다림 -> 촬영 + 검출 -> 벨트 다시 출발"""
@@ -486,6 +558,7 @@ class PicowCell:
         if self._inspect_timer > 0:
             return
         board, image = self._inspecting, self.inspection_image()
+        depth = self.inspection_depth()                           # 같은 순간의 깊이 (--no-depth 면 None)
         result = dict(self.detect(image)) if image is not None else {"found": False}
         pos = omni.usd.get_world_transform_matrix(self.stage.GetPrimAtPath(board)).ExtractTranslation()
         result["board_xy"] = (round(pos[0], 4), round(pos[1], 4))
@@ -495,8 +568,17 @@ class PicowCell:
             file = Path(self.save_dir) / f"{result['label']}_{SESSION}_{next(IMAGE_NUMBER):03d}.png"
             PILImage.fromarray(image).save(str(file))
             result["image_file"] = str(file)
+            if depth is not None:                                 # 깊이: 같은 이름 + _depth.npy (원본, m) / _depth.png (눈으로 보는 높이 사진)
+                depth_file = file.with_name(file.stem + "_depth.npy")
+                np.save(str(depth_file), depth)
+                gray = np.clip(self.height_from_depth(depth) / cfg.INSPECT_DEPTH_PREVIEW_MM, 0.0, 1.0) * 255.0
+                PILImage.fromarray(gray.astype(np.uint8)).save(str(file.with_name(file.stem + "_depth.png")))
+                result["depth_file"] = str(depth_file)
+        if depth is not None:
+            result["height_max_mm"] = round(float(self.height_from_depth(depth).max()), 3)   # 벨트 윗면에서 가장 높은 곳 (mm)
         self.inspection_results[board] = result
         self.last_inspection_image = image
+        self.last_inspection_depth = depth
         log(f"검사 {board.split('/')[-1]}: {result}")
         self.hold("inspect", "main_upstream", False)              # 명령 상태로 돌아간다
         self._inspecting = None
@@ -522,21 +604,35 @@ class PicowCell:
         self.robot.apply_action(ArticulationAction(joint_positions=np.array(q_rad), joint_indices=self.arm_idx))
         self.q_cmd = np.array(q_rad)
         self.tcp_cmd, _ = self.ik.compute_forward_kinematics("suction_tcp", self.q_cmd)
+        self.tool_yaw = 0.0
+
+    def tool_orientation(self, yaw_deg):
+        """컵이 아래를 본 채로 수직축(월드 z)으로 yaw_deg 만큼 돈 방향 (w, x, y, z). 붙잡힌 보드도 같이 돈다"""
+        half = np.radians(yaw_deg) / 2.0
+        w1, z1 = np.cos(half), np.sin(half)                       # 월드 z 축 회전 (w1, 0, 0, z1) 을 대기 방향 앞에 곱한다
+        w2, x2, y2, z2 = [float(v) for v in np.ravel(self.tool_down)]
+        return np.array([w1 * w2 - z1 * z2, w1 * x2 - z1 * y2, w1 * y2 + z1 * x2, w1 * z2 + z1 * w2])
 
     def tcp_position(self):
         """실제(시뮬레이션) 흡착 컵 끝 위치"""
         return np.array(self.tcp.get_world_pose()[0])
 
-    def move_to(self, position, seconds=1.5):
-        """흡착 컵 끝을 목표 위치까지 직선으로 (컵은 계속 아래를 본다). 한 프레임에 한 번 yield"""
+    def move_to(self, position, seconds=1.5, yaw=None):
+        """흡착 컵 끝을 목표 위치까지 직선으로 (컵은 계속 아래를 본다). 한 프레임에 한 번 yield
+
+        yaw (deg): 컵을 수직축으로 이 각도까지 돌리면서 간다 (붙잡은 보드의 방향을 바꿀 때). None 이면 지금 각도 그대로
+        """
         start = np.array(self.tcp_cmd)
         target = np.array(position, dtype=float)
+        yaw_start = self.tool_yaw
+        yaw_target = yaw_start if yaw is None else float(yaw)
         steps = max(1, int(round(seconds / PHYSICS_DT)))
         for i in range(1, steps + 1):
             s = i / steps
             s = s * s * (3.0 - 2.0 * s)                            # 부드럽게 출발 / 도착
             q, ok = self.ik.compute_inverse_kinematics(
-                "suction_tcp", start + (target - start) * s, self.tool_down, warm_start=self.q_cmd
+                "suction_tcp", start + (target - start) * s,
+                self.tool_orientation(yaw_start + (yaw_target - yaw_start) * s), warm_start=self.q_cmd
             )
             if not ok:
                 raise RuntimeError(f"IK 실패: 목표 {np.round(start + (target - start) * s, 3)} (팔이 닿지 않는 위치)")
@@ -544,6 +640,7 @@ class PicowCell:
             self.q_cmd = np.array(q)
             yield
         self.tcp_cmd = target
+        self.tool_yaw = yaw_target
 
     def wait(self, seconds):
         for _ in range(max(1, int(round(seconds / PHYSICS_DT)))):
@@ -592,9 +689,9 @@ PLACE_GAP = 0.002                                # 놓을 때 보드 바닥과 �
 
 
 def find_board_at_stopper(stage):
-    """로봇팔 앞 정지점(PICK_POINT)에 서 있는 보드의 prim 경로. 없으면 None (스토퍼는 없다. 예전 이름 그대로)
+    """로봇팔 앞 정지점(PICK_POINT)에 서 있는 보드의 prim 경로. 없으면 None
 
-    PICK 구간은 보드가 정지점에 오면 곧바로 서므로 보드는 정지점에서 1 cm 안쪽에 멈춘다
+    보드는 스토퍼(cfg.PICK_STOPPER)에 닿아 반듯해진 뒤 PICK 구간이 선다. 스토퍼를 끄면 정지점에 오자마자 서서 1 cm 안쪽에 멈춘다
     """
     parts = stage.GetPrimAtPath(cfg.PARTS_PRIM)
     if not parts:
@@ -602,7 +699,7 @@ def find_board_at_stopper(stage):
     for prim in parts.GetChildren():
         if not prim.IsActive():
             continue
-        pos = np.array(SingleXFormPrim(str(prim.GetPath())).get_world_pose()[0])
+        pos = prim_position(stage, str(prim.GetPath()))
         if (abs(pos[0] - cfg.PICK_POINT[0]) < 0.012 and abs(pos[1] - cfg.PICK_POINT[1]) < cfg.BELT_HALF_WIDTH - 0.02
                 and abs(pos[2] - cfg.PICK_POINT[2]) < 0.004):
             return str(prim.GetPath())
@@ -619,6 +716,34 @@ def wait_board_at_stopper(cell, seconds=30.0):
     return None
 
 
+def prim_position(stage, path):
+    """prim 의 월드 위치 (읽기만 한다)
+
+    보드처럼 물리가 움직이는 물체의 위치를 SingleXFormPrim(path).get_world_pose() 로 읽으면 안 된다:
+    SingleXFormPrim 은 만들 때 그 prim 의 자세 값을 USD 에 다시 써넣고, 물리 엔진은 그것을 "여기로 옮겨라"로 받아들인다.
+    매 프레임 그렇게 하면 벨트 위 보드가 한 프레임 전 자세로 계속 되돌려져서 벨트보다 22 % 느리게 가고 조금씩 돈다
+    (팔이 대기하며 정지점을 확인하는 동안의 보드 = 처음 3 장이 그랬다. 2026-11-30 에 찾아 고침)
+    """
+    return np.array(omni.usd.get_world_transform_matrix(stage.GetPrimAtPath(path)).ExtractTranslation())
+
+
+def prim_yaw(stage, path):
+    """prim 이 월드에서 수직축으로 돌아가 있는 각도 (deg)"""
+    x_axis = omni.usd.get_world_transform_matrix(stage.GetPrimAtPath(path)).TransformDir(Gf.Vec3d(1, 0, 0))
+    return float(np.degrees(np.arctan2(x_axis[1], x_axis[0])))
+
+
+def quat_yaw(quat):
+    """방향 (w, x, y, z) 의 수직축 각도 (deg)"""
+    w, x, y, z = [float(v) for v in quat]
+    return float(np.degrees(np.arctan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))))
+
+
+def half_turn(deg):
+    """각도를 -90 ~ 90 deg 로 줄인다 (보드는 180 deg 돌려도 포켓에 똑같이 들어간다 -> 가까운 쪽으로 돌린다)"""
+    return (deg + 90.0) % 180.0 - 90.0
+
+
 def pick_and_place(cell, pocket_name, tray_prim=cfg.TRAY_PRIM, board=None):
     """보드 하나를 집어 tray_prim 트레이의 pocket_name 포켓에 놓는다 (제너레이터). 결과는 cell.last_result 에
 
@@ -631,7 +756,7 @@ def pick_and_place(cell, pocket_name, tray_prim=cfg.TRAY_PRIM, board=None):
         return
     for _ in cell.wait(0.3):                                      # 멈춘 뒤 잠깐 (흔들림 가라앉기)
         yield
-    board_pos = np.array(SingleXFormPrim(board).get_world_pose()[0])
+    board_pos = prim_position(cell.stage, board)
     pick = np.array([board_pos[0], board_pos[1], cfg.PICK_POINT[2] + PICK_GAP])   # 보드 가운데 바로 위
     above_pick = np.array([pick[0], pick[1], TRAVEL_Z])
 
@@ -656,16 +781,31 @@ def pick_and_place(cell, pocket_name, tray_prim=cfg.TRAY_PRIM, board=None):
         return
     yield from cell.move_to(above_pick, 1.0)
 
-    # 놓을 자리: 포켓 가운데. 집을 때 컵과 보드가 어긋난 만큼(grasp offset) 보정한다
-    held = np.array(SingleXFormPrim(board).get_world_pose()[0])
-    offset = held[:2] - cell.tcp_position()[:2]
+    # 놓을 방향: 보드를 포켓 방향(= 트레이 방향)에 맞춘다
+    #   보드가 비스듬한 채로 집혔을 때, 컵 방향을 그대로 두면 돌아간 채로 놓여 포켓 칸막이에 걸친다
+    #   -> 돌아간 만큼 손목(컵)을 돌려서 놓는다 (평소에는 스토퍼가 반듯하게 세워 주므로 0 deg 다)
     pocket = cell.pocket_position(pocket_name, tray_prim)
-    place = np.array([pocket[0] - offset[0], pocket[1] - offset[1], pocket[2] + cfg.BOARD_SIZE[2] + PLACE_GAP])
-    above_place = np.array([place[0], place[1], pocket[2] + TRAY_CLEARANCE])
+    tray_yaw = quat_yaw(cell.tray_pose(tray_prim)[1])
+    picked_yaw = half_turn(prim_yaw(cell.stage, board) - tray_yaw)            # 집었을 때 보드가 포켓 방향에서 벗어난 각도
+    above_pocket = np.array([pocket[0], pocket[1], pocket[2] + TRAY_CLEARANCE])
 
     cell.sort_stage = "transfer"
-    yield from cell.move_to(VIA_POINT, 1.5)
-    yield from cell.move_to(above_place, 1.5)
+    yield from cell.move_to(VIA_POINT, 1.5, yaw=-picked_yaw)                  # 옮기면서 돌린다
+    yield from cell.move_to(above_pocket, 1.5)
+    for _ in cell.wait(0.2):
+        yield
+    rest = half_turn(prim_yaw(cell.stage, board) - tray_yaw)                  # 돌린 뒤 남은 각도 (흡착 면에서 조금 미끄러질 수 있다)
+    if abs(rest) > 0.3:
+        yield from cell.move_to(above_pocket, 0.4, yaw=cell.tool_yaw - rest)  # 포켓 위에서 한 번 더 맞춘다
+        for _ in cell.wait(0.2):
+            yield
+
+    # 놓을 자리: 포켓 가운데. 컵과 보드가 어긋난 만큼(grasp offset) 보정한다. 돌리면 어긋난 방향도 같이 돌므로 돌린 뒤에 잰다
+    held = prim_position(cell.stage, board)
+    offset = held[:2] - cell.tcp_position()[:2]
+    place = np.array([pocket[0] - offset[0], pocket[1] - offset[1], pocket[2] + cfg.BOARD_SIZE[2] + PLACE_GAP])
+    above_place = np.array([place[0], place[1], pocket[2] + TRAY_CLEARANCE])
+    yield from cell.move_to(above_place, 0.4)
     cell.sort_stage = "place"
     yield from cell.move_to(place, 1.5)
     for _ in cell.wait(0.3):
@@ -675,14 +815,17 @@ def pick_and_place(cell, pocket_name, tray_prim=cfg.TRAY_PRIM, board=None):
         yield
     cell.sort_stage = "retreat"
     yield from cell.move_to(above_place, 1.0)
-    yield from cell.move_to(VIA_POINT, 1.5)
+    yield from cell.move_to(VIA_POINT, 1.5, yaw=0.0)                          # 돌아가면서 손목을 원래 방향으로
 
-    final = np.array(SingleXFormPrim(board).get_world_pose()[0])
+    final = prim_position(cell.stage, board)
     err = final - cell.pocket_position(pocket_name, tray_prim)
-    in_pocket = abs(err[0]) < 0.0016 and abs(err[1]) < 0.0016 and abs(err[2] - cfg.BOARD_SIZE[2] / 2) < 0.0008
+    yaw_err = half_turn(prim_yaw(cell.stage, board) - quat_yaw(cell.tray_pose(tray_prim)[1]))
+    in_pocket = (abs(err[0]) < 0.0016 and abs(err[1]) < 0.0016 and abs(err[2] - cfg.BOARD_SIZE[2] / 2) < 0.0008
+                 and abs(yaw_err) < 2.0)
     cell.last_result = (
         f"{'성공' if in_pocket else '실패'}: {board.split('/')[-1]} -> {tray_prim.split('/')[-1]}/{pocket_name}, "
-        f"포켓 중심과의 차이 x {err[0] * 1000:+.2f} mm, y {err[1] * 1000:+.2f} mm, 바닥에서 {err[2] * 1000:.2f} mm"
+        f"포켓 중심과의 차이 x {err[0] * 1000:+.2f} mm, y {err[1] * 1000:+.2f} mm, 바닥에서 {err[2] * 1000:.2f} mm, "
+        f"방향 {yaw_err:+.1f} deg (집었을 때 {picked_yaw:+.1f} deg)"
     )
     cell.last_ok = in_pocket
 
@@ -693,21 +836,21 @@ def board_kind(cell, board):
 
 
 def demo_route(cell):
-    """데모 경로 정하기: 정상 -> branch, 불량 -> pick (실제로는 비전 판정 -> 시스템 모니터 ⑮)"""
-    return lambda board: "branch" if board_kind(cell, board) == "normal" else "pick"
+    """데모 경로 정하기: 폐기 -> branch, 정상 / 수리 가능 -> pick (cell_config.ROUTE_OF_LABEL. 실제로는 비전 판정 -> 시스템 모니터 ⑮)"""
+    return lambda board: cfg.route_of_kind(board_kind(cell, board))
 
 
 def demo(cell, feeder=None):
-    """벨트 위 보드를 종류대로 보낸다: 정상은 분기 -> 정상 트레이 (팔 안 씀), 불량은 팔이 그 종류 트레이 포켓에 담는다
+    """벨트 위 보드를 종류대로 보낸다: 폐기는 분기 -> 폐기 상자 (팔 안 씀), 정상 / 수리 가능은 팔이 그 종류 트레이 포켓에 담는다
 
     feeder(--feed) 가 있으면 끝없이. 트레이 포켓 10 개가 다 차면 그 트레이를 비우고 첫 포켓부터 다시 담는다.
-    없으면 처음 보드(PART_COUNT 개)가 모두 끝나면 (정상 트레이 도착 + 팔 분류) 대기 자세로 돌아가고 끝난다.
+    없으면 처음 보드(PART_COUNT 개)가 모두 끝나면 (폐기 상자 도착 + 팔 분류) 대기 자세로 돌아가고 끝난다.
     """
     fill = {kind: 0 for kind in cfg.TRAYS}
     sorted_count = 0
     total = len([p for p, _ in cell.boards()])
     while True:
-        if feeder is None and cell.normal_count + sorted_count >= total:
+        if feeder is None and cell.scrap_count + sorted_count >= total:
             break
         board = find_board_at_stopper(cell.stage)
         if not board or cell.part_speed("pick") != 0.0:
@@ -726,11 +869,11 @@ def demo(cell, feeder=None):
             fill[kind] += 1
         sorted_count += 1
         log(f"데모 분류 {sorted_count}: {cfg.TRAY_NAMES_KO[kind]} 트레이 <- {cell.last_result}  "
-            f"(정상 트레이 {cell.normal_count} 개)")
+            f"(폐기 상자 {cell.scrap_count} 개)")
     for _ in cell.wait(1.0):
         yield
     yield from cell.move_to(cell.ik.compute_forward_kinematics("suction_tcp", np.radians(cfg.HOME_DEG))[0], 1.5)
-    log(f"데모 끝: 정상 트레이 {cell.normal_count} 개, 팔 분류 {sorted_count} 개")
+    log(f"데모 끝: 폐기 상자 {cell.scrap_count} 개, 팔 분류 {sorted_count} 개")
 
 
 # ============================================================
@@ -832,11 +975,12 @@ class BoardFeeder:
 # ============================================================
 # 6-2. 팀 규약 통신 (pcb_interfaces, ~/pcb_ws/src/pcb_interfaces): Isaac 이 맡는 ③④⑤⑥⑧⑨⑭
 # ============================================================
-def publish_camera_stream(camera):
-    """⑤ 검사 카메라 영상을 ROS 로 내보낸다 (OmniGraph ROS2CameraHelper, 약 10 Hz)"""
+def publish_camera_stream(camera, topic=None, graph_name="ROS_inspection_camera_stream"):
+    """검사 카메라 영상을 ROS 로 내보낸다 (OmniGraph ROS2CameraHelper, 약 10 Hz). 기본: ⑤"""
     import omni.graph.core as og
 
-    graph_path = f"{cfg.CELL_PRIM}/ROS_inspection_camera_stream"
+    topic = topic or cfg.TOPIC_CAMERA_STREAM
+    graph_path = f"{cfg.CELL_PRIM}/{graph_name}"
     stage = omni.usd.get_context().get_stage()
     if stage.GetPrimAtPath(graph_path):                # 이미 있으면 (Stop -> Play) 새 카메라만 이어 준다
         og.Controller.attribute(f"{graph_path}/image.inputs:renderProductPath").set(camera.get_render_product_path())
@@ -851,7 +995,7 @@ def publish_camera_stream(camera):
             keys.SET_VALUES: [
                 ("image.inputs:renderProductPath", camera.get_render_product_path()),
                 ("image.inputs:type", "rgb"),
-                ("image.inputs:topicName", cfg.TOPIC_CAMERA_STREAM.lstrip("/")),
+                ("image.inputs:topicName", topic.lstrip("/")),
                 ("image.inputs:frameId", cfg.IMAGE_FRAME_ID),
                 ("image.inputs:frameSkipCount", cfg.CAMERA_STREAM_SKIP),
             ],
@@ -868,11 +1012,11 @@ class TeamLink:
                                          현장 정지(검사 촬영 / 경로 대기 / 정지점)는 Isaac 이 걸고, PICK 재가동은 이 명령(PICK, run)으로만
     ⑤ /inspection/camera/image_raw       검사 카메라 영상 (publish_camera_stream)
     ⑥ /inspection/snapshot (PcbImage)    보드가 검사 박스 가운데에서 찍힐 때 한 장 (line_id, board_type 포함)
-    ⑧ /conveyor/arrived (PcbArrived)     INSPECT (사진), DIVERTER (분기 앞에서 경로 대기), PICK (정지점에서 PICK 정지), TRAY (정상 트레이)
+    ⑧ /conveyor/arrived (PcbArrived)     INSPECT (사진), DIVERTER (분기 앞에서 경로 대기), PICK (정지점에서 PICK 정지), TRAY (폐기 상자에 떨어짐)
     ⑨ /robot/sort      (action SortPcb)  그 pcb_id 보드를 집어 tray_id(0 ~ 3 이 아니면 label) 트레이에 담는다 (한 번에 하나).
                                          피드백 picked: 보드가 벨트에서 들린 순간부터 true
     ⑭ /sim/ground_truth (PcbResult)      소환한 PCB 의 정답 라벨
-    ⑮ /conveyor/route  (PcbRoute)        분기 방향 (0 BRANCH 정상 / 1 PICK 불량). 분기 결정선 전에 오면 멈추지 않고 지나간다
+    ⑮ /conveyor/route  (PcbRoute)        분기 방향 (0 BRANCH = 폐기 상자 쪽 / 1 PICK = 로봇팔 앞). 분기 결정선 전에 오면 멈추지 않고 지나간다
     ⑰ /cell/estop_state (Bool)           긴급 정지. RELIABLE + TRANSIENT_LOCAL (늦게 켜도 지금 상태를 받는다).
                                          true: 모든 구간 즉시 정지 + 팔 그 자리 정지 + 소환 / 분류 거절. false: 마지막 명령 상태로
     ⑦ /vision/result   (PcbResult)       --vision 모드(cell_manager 없이 비전과 바로 시험)에서만 받아 이 판정대로 담는다
@@ -929,6 +1073,12 @@ class TeamLink:
         snapshot_qos = QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE,
                                   durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.pub_snapshot = node.create_publisher(PcbImage, cfg.TOPIC_SNAPSHOT, snapshot_qos)
+        # 깊이 (기본으로 켜져 있다): ⑥ PcbImage 의 depth 칸에 싣는다. 이 칸이 없는 예전 pcb_interfaces 로 빌드돼 있으면 못 싣는다
+        self._cell = None
+        self.depth_in_snapshot = hasattr(PcbImage(), "depth")
+        if getattr(args, "depth", False) and not self.depth_in_snapshot:
+            log("경고: pcb_interfaces 의 PcbImage 에 depth 칸이 없습니다. 깊이는 파일로만 남습니다. "
+                "다시 빌드: cd ~/pcb_ws && colcon build, 그리고 bash ~/pcb_ws/isaac/build_interfaces_isaac.sh")
         # ⑧ ⑭: 기본 (RELIABLE + VOLATILE, depth 10)
         self.pub_arrived = node.create_publisher(PcbArrived, self.TOPIC_ARRIVED, 10)
         self.pub_truth = node.create_publisher(PcbResult, cfg.TOPIC_GROUND_TRUTH, 10)
@@ -979,6 +1129,7 @@ class TeamLink:
 
     def attach(self, cell):
         """새 PicowCell 에 연결 (처음, 그리고 Stop -> Play 때마다). 마지막 구간 명령과 긴급 정지를 다시 건다"""
+        self._cell = cell
         cell.on_inspected = self.on_inspected
         cell.on_arrived = self.on_arrived
         cell.auto_release_pick = self.vision                  # v0.3: PICK 재가동은 시스템 모니터 ④ 로만 (--vision 은 혼자 돈다)
@@ -992,7 +1143,8 @@ class TeamLink:
             for zone, on in self.zone_on.items():
                 cell.command_zone(zone, cfg.BELT_SPEED if on else 0.0)
         self._apply_estop(cell)
-        publish_camera_stream(cell.inspect_camera)
+        if cell.inspect_camera is not None:
+            publish_camera_stream(cell.inspect_camera)
 
     ZONE_NAMES = {1: "main", 2: "pick", 3: "branch"}
     ESTOP_PARTS = ["main_upstream", "divert_main", "pick", "branch"]
@@ -1031,13 +1183,14 @@ class TeamLink:
         route = "branch" if msg.route == self._PcbRoute.ROUTE_BRANCH else "pick"
         with self.lock:
             self.route_cmds[int(msg.pcb_id)] = route
-        log(f"⑮ 경로 받음: pcb_id {msg.pcb_id} -> {'BRANCH (정상)' if route == 'branch' else 'PICK (불량)'} (label {msg.label})")
+        log(f"⑮ 경로 받음: pcb_id {msg.pcb_id} -> {'BRANCH (폐기 상자)' if route == 'branch' else 'PICK (팔 앞: 정상 / 수리)'} (label {msg.label})")
 
     def vision_route(self, board):
-        """--vision: 그 보드의 비전 판정이 와 있으면 경로 (label 0 -> branch, 1 ~ 3 -> pick). 없으면 None (분기 앞에서 기다림)"""
+        """--vision: 그 보드의 비전 판정이 와 있으면 경로 (cell_config.ROUTE_OF_LABEL: 1 폐기 -> branch, 0 / 2 / 3 -> pick).
+        없으면 None (분기 앞에서 기다림)"""
         with self.lock:
             verdict = self.vision_results.get(self.board_ids.get(board, 0))
-        return None if verdict is None else ("branch" if verdict[0] == 0 else "pick")
+        return None if verdict is None else cfg.ROUTE_OF_LABEL[verdict[0]]
 
     # ---------- ⑧ 도착 (INSPECT 는 on_inspected 에서 사진과 같이 보낸다) ----------
     def on_arrived(self, board, place):
@@ -1132,13 +1285,21 @@ class TeamLink:
         img.height, img.width = int(image.shape[0]), int(image.shape[1])
         img.encoding, img.is_bigendian, img.step = "rgb8", 0, int(image.shape[1]) * 3
         img.data = np.ascontiguousarray(image, dtype=np.uint8).tobytes()
+        depth = self._cell.last_inspection_depth if self.depth_in_snapshot and self._cell is not None else None
+        if depth is not None:                                    # 같은 순간의 깊이. --no-depth 면 depth 칸은 빈 채로 간다
+            dimg = msg.depth
+            dimg.header.stamp, dimg.header.frame_id = img.header.stamp, img.header.frame_id
+            dimg.height, dimg.width = int(depth.shape[0]), int(depth.shape[1])
+            dimg.encoding, dimg.is_bigendian, dimg.step = "32FC1", 0, int(depth.shape[1]) * 4
+            dimg.data = np.ascontiguousarray(depth, dtype="<f4").tobytes()
         self.pub_snapshot.publish(msg)
         if msg.pcb_id:
             self.pub_arrived.publish(self._PcbArrived(pcb_id=msg.pcb_id, line_id=self.LINE_ID,
                                                       place=self._PcbArrived.PLACE_INSPECT))
         self.snapshots += 1
         self.last_snapshot = msg
-        log(f"사진 보냄 #{self.snapshots}: pcb_id {msg.pcb_id} ({board.split('/')[-1]}) -> {cfg.TOPIC_SNAPSHOT}")
+        log(f"사진 보냄 #{self.snapshots}: pcb_id {msg.pcb_id} ({board.split('/')[-1]}) -> {cfg.TOPIC_SNAPSHOT}"
+            + (" (깊이 포함)" if depth is not None else ""))
 
     # ---------- ⑦ 비전 판정 ----------
     def _on_vision_result(self, msg):
@@ -1280,8 +1441,8 @@ class TeamLink:
                 frames += 1
                 yield
             label, confidence = verdict
-            if label == 0:                                      # 판정이 늦게 와서 PICK 으로 온 정상 보드 -> 정상 트레이 칸에
-                log(f"pcb_id {pcb_id}: 정상 판정이 분기 뒤에 와서 팔이 AMR 정상 트레이에 담습니다")
+            if cfg.ROUTE_OF_LABEL[label] == "branch":           # 판정이 늦게 와서 PICK 으로 온 폐기 보드 -> AMR 의 폐기 트레이(1 번, 예비)에
+                log(f"pcb_id {pcb_id}: 폐기 판정이 분기 뒤에 와서 팔이 AMR 폐기 트레이(예비)에 담습니다")
             ok, message = yield from self._place(cell, board, label)
             done += 1
             matched += int(label == truth)
@@ -1372,7 +1533,7 @@ stage = omni.usd.get_context().get_stage()
 # 벨트에 올릴 보드 고르기: next_board() -> (이름표 또는 None, USD 파일)
 #   --pcb 없음: 기본 Pico W (assets/picow/picow.usd)
 #   --pcb 종류: 그 종류의 (--variants) 보드를 차례로 돌려 쓴다
-#   --pcb mixed: 보드마다 무작위로 정상(FEED_NORMAL_RATIO) 또는 불량 14 종 중 하나
+#   --pcb mixed: 보드마다 무작위로 정상(FEED_NORMAL_RATIO) 또는 불량 에셋 중 하나
 DEFAULT_BOARD = cfg.CELL_DIR / "assets" / "picow" / "picow.usd"
 rng = random.Random(args.seed)
 
@@ -1535,8 +1696,9 @@ def start_task(c):
 task = start_task(cell)
 was_playing = True
 trace_frame, trace_wall = 0, time.time()
+render_every = max(1, args.render_every)
 while simulation_app.is_running():
-    world.step(render=True)
+    world.step(render=(trace_frame % render_every == 0))      # 기본은 매번 그린다 (--render-every 1)
     trace_frame += 1
     if args.trace and trace_frame % int(1.0 / PHYSICS_DT) == 0:
         boards = ", ".join(f"{b.split('/')[-1]}({p[0]:.3f},{p[1]:.3f},{p[2]:.3f})" for b, p in cell.boards())

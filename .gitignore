@@ -26,6 +26,16 @@ isaac/picow_cell/docs/*.png
 isaac/picow_cell/docs/*.jpg
 isaac/picow_cell/docs/*.gif
 isaac/picow_cell/docs/*.mp4
+isaac/picow_cell/docs/**/*.png
+isaac/picow_cell/docs/**/*.jpg
+isaac/picow_cell/docs/**/*.gif
+isaac/picow_cell/docs/**/*.mp4
 
 # 시연용으로 통째로 떠 둔 사본 (바로 실행할 수 있는 폴더. 코드는 git 브랜치로도 남긴다)
 isaac/picow_cell_v*_*/
+
+# CadQuery 가상환경 (cad/ 의 STEP 생성용. python3 -m venv .venv_cad && .venv_cad/bin/pip install cadquery)
+.venv_cad/
+
+# 타 팀 공유용으로 묶은 압축 파일
+isaac/picow_cell/share/
