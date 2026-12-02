@@ -2,7 +2,7 @@
 
 셀 좌표: 원점 = 매거진 출구 면 한가운데의 바닥 (z = 0 이 바닥). x = 패널이 흘러가는 방향, z 위.
 씬(월드, m)에 놓을 때는 CELL_ORIGIN_WORLD 만큼 옮긴다. 씬 USD 를 만들 때도 이 파일을 그대로 쓴다.
-기준: docs/smt_reference/smt_cell_layout_v5_notes.md (assets/SMT_asset/smt_cell_layout_v5.step 과 좌표가 같아야 한다)
+기준: docs/smt_reference/smt_cell_layout_v5_notes.md 의 v5 배치에서 2026-12-01 에 아래 "v5 에서 바꾼 것" 을 고쳤다 (사용자 승인. 도면: docs/smt_layout_change_20261201.png)
 
 위에서 본 배치 (y 가 위쪽):
 
@@ -18,6 +18,13 @@
   로봇 B 쪽 두 열 = 완제품. 두 번째 공유 구역이다
 - 로봇 A (흡착): 픽업 스테이션 / OK 버퍼 / AMR NG·REPAIR / 스크랩함.  로봇 B (RG2): OK 버퍼 / 네스트 트레이 / AMR 완제품 (/ 조립 검사 박스, 나중)
 - 없앤 것 (v5): 테이블 위 NG 트레이, 조립 테이블과 조립 지그, 보류 트레이, AMR 거치대(amr_tray_fixture), 테이블 가로대
+
+v5 에서 바꾼 것 (2026-12-01. 두 로봇 사이 안전 공간과 AMR 먼 줄 도달 범위):
+  1. 조립 후 재검사 박스(assembly_hood)와 그 테이블(table_check)을 없앴다
+  2. OK 버퍼 x 1750 -> 1720, 네스트 트레이 x 1920 -> 1970: 두 트레이 사이 틈 60 -> 140 mm (두 그리퍼가 가장 가까울 때 -1 -> 79 mm)
+  3. 두 로봇 y -760 -> -800 (AMR 쪽으로 40 mm). 받침대 발판 260 -> 200 mm (AMR 차체와 54 mm)
+  4. 트레이 블록을 AMR 리프트 위에서 +y 로 40 mm (블록 가운데 y -1285 -> -1245. AMR 차체 자리는 그대로)
+  5. 블록 위 두 줄 간격 240 -> 200 mm (먼 줄 r1 을 +y 로 40 mm). 닿지 않는 포켓이 없어졌다: 가장 먼 포켓이 한계의 90 % (팔 길이 계산)
 """
 
 import math
@@ -45,8 +52,10 @@ X_CUT_BOX = 970.0                        # 커팅 박스 한가운데 (절단 �
 X_PICK = 1230.0                          # 픽업 스테이션 (패널 한가운데가 서는 곳)
 
 # 로봇 (받침대 축). 받침대 높이 650 = 기존 셀과 같다
-ROBOT_A = v5.ROBOT_A                     # (1230, -760) 흡착
-ROBOT_B = v5.ROBOT_B                     # (2230, -760) RG2 + 전용 핑거팁
+ROBOT_SHIFT_Y = -40.0                    # v5 에서 AMR 쪽으로 옮긴 거리
+ROBOT_A = (v5.ROBOT_A[0], v5.ROBOT_A[1] + ROBOT_SHIFT_Y)   # (1230, -800) 흡착
+ROBOT_B = (v5.ROBOT_B[0], v5.ROBOT_B[1] + ROBOT_SHIFT_Y)   # (2230, -800) RG2 + 전용 핑거팁
+PEDESTAL_FOOT = 200.0                    # 받침대 발판 한 변 (v5 는 260)
 PEDESTAL_H = 650.0
 # M0609 치수 (mm): 어깨 높이, 위팔, 아래팔, 손목 ~ 플랜지. 도구 길이: A 흡착, B RG2 + 핑거팁
 ARM = dict(shoulder=135.0, upper=411.0, fore=368.0, wrist=121.0)
@@ -56,17 +65,18 @@ APPROACH_UP = 30.0
 
 # 작업대 (윗면 한가운데)
 TABLE_CENTER = (1730.0, -760.0 + v5.TABLE_CENTER_SHIFT_Y)   # 600 x 400: OK 버퍼 + Tripler 네스트 트레이 (y -690)
-TABLE_CHECK = (2730.0, -760.0)           # 400 x 300: 조립 검사 박스 (설치만)
-OK_BUFFER = v5.OK_BUFFER                 # (1750, -760) 두 로봇이 모두 닿는 자리. 옮기면 안 된다
-NEST_TRAY = v5.NEST_TRAY                 # (1920, -760) 로봇 B 쪽
+OK_BUFFER = (v5.OK_BUFFER[0] - 30.0, v5.OK_BUFFER[1])    # (1720, -760) 두 로봇이 모두 닿는 자리
+NEST_TRAY = (v5.NEST_TRAY[0] + 50.0, v5.NEST_TRAY[1])    # (1970, -760) 로봇 B 쪽. 테이블 동쪽 끝(2030)까지 5 mm
 
 # AMR (iw_hub). 차체 한가운데 = 트레이 블록 한가운데 (y 로 -5)
 AMR = (*v5.AMR_CENTER, 0.0)              # (x, y, yaw deg) = (1730, -1280, 0)
-AMR_BLOCK = (v5.AMR_CENTER[0] + v5.AMR_TRAY_OFFSET[0], v5.AMR_CENTER[1] + v5.AMR_TRAY_OFFSET[1])   # (1730, -1285)
-AMR_ROWS = v5.ROW_DY                     # 블록 가운데 -> 줄 y: r0 = 로봇 쪽 (+120), r1 = 먼 쪽 (-120)
+AMR_BLOCK_SHIFT_Y = 40.0                 # 블록을 리프트 위에서 로봇 쪽으로 당긴 거리 (차체 폭 652, 블록 폭 530: 한쪽 61 mm 중 40)
+AMR_BLOCK = (v5.AMR_CENTER[0] + v5.AMR_TRAY_OFFSET[0], v5.AMR_CENTER[1] + v5.AMR_TRAY_OFFSET[1] + AMR_BLOCK_SHIFT_Y)   # (1730, -1245)
+AMR_ROW_SHIFT_R1 = 40.0                  # 먼 줄을 가까운 줄 쪽으로 당긴 거리 (블록 형상의 먼 줄 포켓을 이만큼 옮겨 다시 판다)
+AMR_ROWS = (v5.ROW_DY[0], v5.ROW_DY[1] + AMR_ROW_SHIFT_R1)   # 블록 가운데 -> 줄 y: r0 = 로봇 쪽 (+120), r1 = 먼 쪽 (-80)
 AMR_COLS = v5.COL_DX                     # 블록 가운데 -> 열 x: c0, c1 = 로봇 A 쪽 / c2, c3 = 로봇 B 쪽
 AMR_COL_KIND = v5.COL_KIND               # 열마다 놓는 트레이: amr_ng_tray, amr_repair_tray, product_tray, product_tray
-AMR_UNREACHABLE = v5.UNREACHABLE         # 어느 로봇도 닿지 않는 포켓 (예비. 적재 대상에서 뺀다)
+AMR_UNREACHABLE = ()                     # 어느 로봇도 닿지 않는 포켓. v5 는 r1c1, r1c2 였다. 위 3 ~ 5 로 모두 닿는다
 AMR_KIND_NAME = {"amr_ng_tray": "ng", "amr_repair_tray": "repair", "product_tray": "product"}
 AMR_KIND_ROBOT = {"ng": "A", "repair": "A", "product": "B"}
 
@@ -106,8 +116,6 @@ PLACEMENTS = {
     "table_center": ("table_600x400", *TABLE_CENTER, TABLE_H, 0.0),
     "ok_buffer": ("ok_buffer", *OK_BUFFER, on_table(T_PICO), 0.0),             # 돌리지 않는다 (보드 긴 변이 y, USB 가 +y)
     "tripler_nest_tray": ("tripler_nest_tray", *NEST_TRAY, on_table(T_NEST), 0.0),
-    "table_check": ("table_400x300", *TABLE_CHECK, TABLE_H, 0.0),
-    "assembly_hood": ("assembly_hood", TABLE_CHECK[0] - 70.0, TABLE_CHECK[1], TABLE_H, 0.0),   # 열린 면 = -x (로봇 B 쪽). 설치만
     "amr": ("amr_placeholder", AMR[0], AMR[1], 0.0, AMR[2]),
     "amr_tray": ("amr_tray", *AMR_BLOCK, d.AMR_BLOCK_Z, 0.0),                  # 원점 = 블록 바닥 한가운데 (= 리프트 윗면)
 }
@@ -143,6 +151,6 @@ def reach_ratio(robot, x, y, z):
 # 로봇이 닿아야 하는 곳: (로봇, 놓인 에셋 이름, 그 에셋 안 기준 이름 또는 None)
 REACH_TARGETS = [
     ("A", "pick_nest", None), ("A", "ok_buffer", "pocket_*"), ("A", "scrap_bin", None),
-    ("B", "ok_buffer", "pocket_*"), ("B", "tripler_nest_tray", "slot_*"), ("B", "assembly_hood", None),
+    ("B", "ok_buffer", "pocket_*"), ("B", "tripler_nest_tray", "slot_*"),
 ]
 REACH_TARGETS += [(AMR_KIND_ROBOT[AMR_KIND_NAME[k]], f"{k}_{s}", "pocket_*") for s, _, _, k, _, _ in amr_slots()]

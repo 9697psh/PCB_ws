@@ -58,6 +58,7 @@ TRAY_USD = ASSETS / "picow_tray/picow_tray.usd"                         # 씬에
 PICOW_RAW_USD = ASSETS / "picow/picow_raw.usd"
 PICOW_USD = ASSETS / "picow/picow.usd"
 M0609_USD = ASSETS / "m0609/m0609.usd"
+M0609_CLEAN_URDF = ASSETS / "m0609/m0609_nocable.urdf"                  # 받침 케이블/커넥터를 뺀 URDF (build_m0609 가 만든다)
 ROBOT_USD = ASSETS / "m0609_suction/m0609_suction.usd"
 ROBOT_URDF = ASSETS / "m0609_suction/m0609_suction.urdf"
 ROBOT_DESCRIPTION = ASSETS / "m0609_suction/m0609_suction_description.yaml"
@@ -267,8 +268,62 @@ def build_picow():
 # ============================================================
 # 4. M0609 팔: URDF -> USD (그리퍼 없음, 바닥 고정)
 # ============================================================
+def strip_base_cable(src, dst):
+    """받침(MF0609_0_0.dae)에서 케이블+커넥터 덩어리를 지운 메시를 dst 에 쓴다.
+
+    원본 메시는 받침 본체(삼각형 ~10k)와 케이블+커넥터(~650)가 서로 떨어진 두 덩어리다.
+    정점을 이어 붙여 연결 성분을 나누고, 가장 큰 덩어리(본체)의 삼각형만 남긴다.
+    """
+    import re
+    import numpy as np
+
+    text = Path(src).read_text()
+    pos = np.array(re.search(r'positions-array" count="\d+">([^<]*)<', text).group(1).split(), float).reshape(-1, 3)
+    tri_m = re.search(r'(<triangles[^>]*count=")(\d+)("[^>]*>.*?<p>)([^<]*)(</p>)', text, re.S)
+    idx = np.array(tri_m.group(4).split(), int)
+    stride = len(re.findall(r'<input[^>]*offset=', tri_m.group(0)))
+    corners = idx.reshape(-1, 3, stride)
+    _, weld = np.unique(np.round(pos, 6), axis=0, return_inverse=True)
+    tri = weld.ravel()[corners[:, :, 0]]
+
+    parent = np.arange(tri.max() + 1)
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    for a, b, c in tri:
+        for x, y in ((a, b), (b, c)):
+            rx, ry = find(x), find(y)
+            if rx != ry:
+                parent[rx] = ry
+    label = np.array([find(v) for v in tri[:, 0]])
+    keep = label == np.bincount(label).argmax()
+    new_p = " ".join(map(str, corners[keep].ravel()))
+    text = text[: tri_m.start()] + tri_m.group(1) + str(int(keep.sum())) + tri_m.group(3) + new_p + tri_m.group(5) + text[tri_m.end():]
+    Path(dst).write_text(text)
+    return int((~keep).sum())
+
+
+def make_clean_urdf():
+    """m0609.urdf 의 받침 메시(시각/충돌)만 케이블 없는 사본으로 바꾼 URDF 를 만든다."""
+    urdf = M0609_URDF.read_text(encoding="utf-8")
+    mesh_dir = M0609_CLEAN_URDF.parent / "meshes"
+    mesh_dir.mkdir(parents=True, exist_ok=True)
+    for kind in ("m0609_white", "m0609_collision"):
+        src = M0609_URDF.parent.parent / "meshes" / kind / "MF0609_0_0.dae"
+        dst = mesh_dir / f"MF0609_0_0_{kind.split('_')[1]}.dae"
+        removed = strip_base_cable(src, dst)
+        log(f"받침 케이블 제거 ({kind}): 삼각형 {removed} 개 삭제 -> {dst.name}")
+        urdf = urdf.replace(str(src), str(dst))
+    M0609_CLEAN_URDF.write_text(urdf, encoding="utf-8")
+
+
 def build_m0609():
     M0609_USD.parent.mkdir(parents=True, exist_ok=True)
+    make_clean_urdf()
     _, cfg = omni.kit.commands.execute("URDFCreateImportConfig")
     cfg.merge_fixed_joints = False       # base, tool0 같은 빈 프레임도 남긴다
     cfg.fix_base = True                  # 바닥(받침대)에 고정
@@ -279,7 +334,7 @@ def build_m0609():
     cfg.make_default_prim = True
     cfg.create_physics_scene = False
     omni.kit.commands.execute(
-        "URDFParseAndImportFile", urdf_path=str(M0609_URDF), import_config=cfg, dest_path=str(M0609_USD)
+        "URDFParseAndImportFile", urdf_path=str(M0609_CLEAN_URDF), import_config=cfg, dest_path=str(M0609_USD)
     )
     stage = Usd.Stage.Open(str(M0609_USD))
     joints = [p.GetName() for p in stage.Traverse() if p.IsA(UsdPhysics.RevoluteJoint)]

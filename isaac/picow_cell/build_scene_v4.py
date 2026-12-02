@@ -279,7 +279,7 @@ for key in [k for k, a in placed.items() if a == "tripler"]:
 
 # 카메라: AOI (패스 라인 위 0.26 m 에서 수직으로. 사진의 가로 = 이송 방향), 조립 검사 (prim 만)
 aperture = cfg.INSPECT_CAMERA_APERTURE
-for cam_path in (cfg.AOI_CAMERA_PRIM, cfg.ASSEMBLY_CAMERA_PRIM):
+for cam_path in (cfg.AOI_CAMERA_PRIM,):                             # 조립 후 재검사 박스는 2026-12-01 에 없앴다
     cam = UsdGeom.Camera.Define(stage, cam_path)                 # USD 카메라는 -z 를 보고 +y 가 위: 돌리지 않으면 아래를 본다
     cam.AddTranslateOp().Set(Gf.Vec3d(0, 0, cfg.AOI_CAMERA_HEIGHT))
     cam.CreateFocalLengthAttr(cfg.AOI_CAMERA_FOCAL)
@@ -287,7 +287,7 @@ for cam_path in (cfg.AOI_CAMERA_PRIM, cfg.ASSEMBLY_CAMERA_PRIM):
     cam.CreateVerticalApertureAttr(aperture * cfg.AOI_CAMERA_RESOLUTION[1] / cfg.AOI_CAMERA_RESOLUTION[0])
     cam.CreateClippingRangeAttr(Gf.Vec2f(0.01, 10.0))
 # 검사 박스 안 조명: 박스가 공장 조명을 막아 조명이 없으면 사진이 검게 찍힌다 (2026-12-01 확인). 천장 양 끝의 바 조명 2 개 (아래를 비춘다)
-for hood, (box_l, box_w, box_h) in (("aoi_hood", smt_d.AOI_HOOD), ("assembly_hood", smt_d.ASSY_HOOD)):
+for hood, (box_l, box_w, box_h) in (("aoi_hood", smt_d.AOI_HOOD),):
     for name, x in (("light_entry", -(box_l / 2 - 35.0) * MM), ("light_exit", (box_l / 2 - 35.0) * MM)):
         bar = UsdLux.RectLight.Define(stage, f"{cfg.SMT_PRIM}/{hood}/{name}")
         bar.AddTranslateOp().Set(Gf.Vec3d(x, 0, (box_h - 6.0) * MM))
@@ -313,7 +313,8 @@ for name, prim_path in (("A", cfg.ROBOT_A_PRIM), ("B", cfg.ROBOT_B_PRIM)):
     add_box(stage, ped + "/column", (cfg.PEDESTAL_WIDTH, cfg.PEDESTAL_WIDTH, cfg.PEDESTAL_HEIGHT - TOP_T),
             (rx, ry, (cfg.PEDESTAL_HEIGHT - TOP_T) / 2), dark)
     add_box(stage, ped + "/top_plate", (0.22, 0.22, TOP_T), (rx, ry, cfg.PEDESTAL_HEIGHT - TOP_T / 2), gray)
-    add_box(stage, ped + "/foot", (0.26, 0.26, 0.012), (rx, ry, 0.006), gray)      # 발 260: AMR 차체와 60 mm (v5 노트)
+    foot = smt.PEDESTAL_FOOT * MM                                # 발판 200: 로봇을 AMR 쪽으로 40 mm 옮기면서 260 에서 줄였다 (AMR 차체와 54 mm)
+    add_box(stage, ped + "/foot", (foot, foot, 0.012), (rx, ry, 0.006), gray)
     robot = UsdGeom.Xform.Define(stage, prim_path)
     robot.GetPrim().GetReferences().AddReference("../assets/m0609_suction/m0609_suction.usd" if name == "A"
                                                  else "../assets/m0609_rg2/" + cfg.ROBOT_B_USD.name)
@@ -430,7 +431,7 @@ def gap_to(path, label):
     gaps.append((max(lo[0] - amr_hi[0], amr_lo[0] - hi[0], lo[1] - amr_hi[1], amr_lo[1] - hi[1], 0.0), label))
 
 
-for key in ("table_center", "table_check", "scrap_bin", "lane_cut", "cutting_box"):
+for key in ("table_center", "scrap_bin", "lane_cut", "cutting_box"):
     gap_to(f"{cfg.SMT_PRIM}/{key}", key)
 for name in ("A", "B"):
     gap_to(f"/World/SMT_Robots/Pedestal_{name}", f"받침대 {name}")
@@ -438,7 +439,7 @@ gap, near = min(gaps)
 check("AMR 차체와 가장 가까운 설비 사이 틈", gap > 0.03,
       f"{gap * 1000:.0f} mm ({near}). 차체 범위 x {amr_lo[0]:.3f} ~ {amr_hi[0]:.3f}, y {amr_lo[1]:.3f} ~ {amr_hi[1]:.3f}. "
       + ", ".join(f"{label} {g * 1000:.0f}" for g, label in sorted(gaps)[:4]))
-check("조립 검사 카메라 prim 이 있다 (렌더 제품은 연결하지 않는다)", bool(stage.GetPrimAtPath(cfg.ASSEMBLY_CAMERA_PRIM)), cfg.ASSEMBLY_CAMERA_PRIM)
+check("조립 후 재검사 박스가 씬에 없다", not stage.GetPrimAtPath(cfg.SMT_PRIM + "/assembly_hood") and not stage.GetPrimAtPath(cfg.SMT_PRIM + "/table_check"), "없음")
 log(f"배치 검사: {sum(results)}/{len(results)} PASS")
 
 # ============================================================

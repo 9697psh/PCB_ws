@@ -120,6 +120,9 @@ class SmtLine:
     def __init__(self, world, save_dir=None, camera=True, depth=False):
         self.world = world
         self.stage = omni.usd.get_context().get_stage()
+        self.on_aoi = []                                         # AOI 촬영이 끝났을 때 부르는 함수들 (패널을 받는다). ROS 연결 층이 쓴다
+        self.paused = False                                      # True 면 레일, 셔틀, 리프트, 클램프가 그 자리에 선다 (긴급 정지)
+        self.wait_disposition = False                            # True 면 유닛의 처분을 밖에서 (set_disposition) 받을 때까지 정하지 않는다
         self.frames = json.loads(cfg.SMT_FRAMES_JSON.read_text())
         self.save_dir = save_dir
         P = cfg.SMT_PRIM
@@ -200,7 +203,7 @@ class SmtLine:
             unit = UsdGeom.Xform.Define(self.stage, f"{path}/unit_{i}")
             unit.AddTranslateOp().Set(Gf.Vec3d(*[v * MM for v in spec["pico_origin"]]))
             self._board_visuals(f"{path}/unit_{i}", board, origin)
-            info[i] = dict(board=board, label=label, disposition=smt_d.DISPOSITION_OF_LABEL[label], board_id=f"{pid}-{i}",
+            info[i] = dict(board=board, label=label, disposition=smt_d.DISPOSITION_OF_LABEL[label], board_id=f"{pid}-{i}", truth=label,
                            prim=None, picked=False, joint=None, released=False)
         prim = root.GetPrim()
         UsdPhysics.RigidBodyAPI.Apply(prim)
@@ -208,6 +211,7 @@ class SmtLine:
         PhysxSchema.PhysxRigidBodyAPI.Apply(prim).CreateSleepThresholdAttr(0.0)   # 잠들면 벨트가 다시 돌아도 따라가지 않는다
         prim.SetCustomDataByKey("smt_panel_id", pid)
         panel = Panel(pid, path, info)
+        panel.disposed = not self.wait_disposition               # 처분이 정해졌는가 (밖에서 받는 방식이면 set_disposition 뒤에 True)
         panel.log.append((round(self.now, 2), "to_aoi"))
         self.panels.append(panel)
         self.aoi_panel = panel
@@ -235,6 +239,10 @@ class SmtLine:
     # ------------------------------------------------------------ 한 걸음
     def step(self, dt):
         self.now += dt
+        if self.paused:                                          # 긴급 정지: 벨트를 세우고 아무것도 진행하지 않는다
+            for zone in self.belts:
+                self._belt(zone, 0.0)
+            return
         for mover in self.movers:
             mover.step(dt)
         want = {"aoi": 0.0, "shuttle": 0.0, "cut": 0.0}
@@ -378,6 +386,10 @@ class SmtLine:
         if self.camera is not None:
             rgba = self.camera.get_rgba()
             if rgba is not None and len(rgba):
+                p.aoi_rgb = np.asarray(rgba)[:, :, :3].astype(np.uint8).copy()
+                if self.depth:
+                    dep = self.camera.get_depth()
+                    p.aoi_depth = np.asarray(dep, dtype=np.float32).copy() if dep is not None and len(dep) else None
                 p.aoi["image_shape"] = list(np.asarray(rgba).shape[:2])
                 if self.save_dir:
                     from PIL import Image
@@ -390,6 +402,8 @@ class SmtLine:
         log(f"패널 {p.id}: AOI 정지 위치 오차 x {p.aoi['offset_mm'][0]:+.2f} / y {p.aoi['offset_mm'][1]:+.2f} mm, yaw {yaw:+.2f} deg, "
             f"판정 " + " ".join(f"{i}:{u['disposition']}" for i, u in sorted(p.units.items()))
             + (f", 사진 {p.aoi['image']}" if p.aoi.get("image") else ""))
+        for fn in self.on_aoi:
+            fn(p)
 
     def _save_labels(self, p, image_file):
         """학습용: 사진 옆에 깊이 (.npy, float32, m) 와 정답 (.json: 유닛마다 보드, 라벨, 사진 속 상자) 을 남긴다"""
@@ -523,6 +537,34 @@ class SmtLine:
             return None
         u = p.units[i]
         return {"disposition": u["disposition"], "label": u["label"], "board_id": u["board_id"], "board": u["board"]}
+
+    def spawn_free(self):
+        """지금 패널을 투입할 수 있는가"""
+        if self.aoi_panel is not None:
+            return False
+        return not any(abs(self._pose(p)[0] - self.x_spawn) < 2 * self.half_len + 0.01 and abs(self._pose(p)[1] - self.y_aoi) < 0.05 for p in self.panels)
+
+    def panel_by_id(self, panel_id):
+        return next((p for p in self.panels if p.id == panel_id), None)
+
+    def disposed(self, panel_id=None):
+        """그 패널(기본: 픽업 스테이션의 패널)의 처분이 정해졌는가"""
+        p = self.panel_by_id(panel_id) if panel_id is not None else self._pick_panel()
+        return bool(p is not None and p.disposed)
+
+    def set_disposition(self, panel_id, units):
+        """밖에서 정한 처분을 넣는다. units: {유닛 번호: (처분 "OK" / "REPAIR" / "NG", label)}. 결과: (성공, 까닭)"""
+        p = self.panel_by_id(panel_id)
+        if p is None:
+            return False, f"셀에 패널 {panel_id} 가 없다"
+        if any(u["picked"] for u in p.units.values()):
+            return False, f"패널 {panel_id} 는 이미 집기 시작했다"
+        for i, (disposition, label) in units.items():
+            p.units[int(i)]["disposition"] = disposition
+            p.units[int(i)]["label"] = int(label)
+        p.disposed = True
+        log(f"패널 {panel_id} 처분: " + " ".join(f"{i}:{u['disposition']}" for i, u in sorted(p.units.items())))
+        return True, ""
 
     def units_left(self):
         p = self._pick_panel()

@@ -326,7 +326,9 @@ def make_robot_placeholder():
     p = Part("robot_placeholder")
     w, h = d.ROBOT_PEDESTAL
     p.add(box(-w / 2, w / 2, -w / 2, w / 2, 0, h), "pedestal", C["alu_dark"])
-    p.add(box(-130, 130, -130, 130, 0, 15), "pedestal_foot", C["alu_dark"])
+    import smt_layout as _lay
+    _f = _lay.PEDESTAL_FOOT / 2.0
+    p.add(box(-_f, _f, -_f, _f, 0, 15), "pedestal_foot", C["alu_dark"])
     p.add(cyl(150, h, h + 140), "robot_base_stub", C["silk"])
     p.add(ring(2 * 900, 2 * 890, h, h + 2), "reach_ring_900", C["amber"])
     return p
@@ -785,8 +787,17 @@ def make_amr_tray_block():
         raise SystemExit("assets/SMT_asset/edited/amr_tray.step 이 없습니다: 먼저 extract_v5_parts.py 를 실행하세요")
     bb = shape.BoundingBox()
     assert all(abs(a - b) < 0.01 for a, b in zip((bb.xlen, bb.ylen, bb.zlen), d.AMR_BLOCK_SIZE)), (bb.xlen, bb.ylen, bb.zlen)
-    p.add(shape, "block", (0.72, 0.70, 0.62))
     floor = d.AMR_POCKET_FLOOR_Z - d.AMR_BLOCK_Z                 # 블록 바닥에서 포켓 바닥까지 (162)
+    shift = getattr(lay, "AMR_ROW_SHIFT_R1", 0.0)
+    if shift:
+        # 먼 줄(r1) 포켓 4 개를 +y 로 shift 만큼 옮긴다: 원래 포켓 (y -215 ~ -25) 의 먼 쪽 끝을 메우고 가까운 쪽을 더 판다
+        #   포켓 x 범위는 사람이 만든 형상에서 잰 값 (바깥 245 ~ 440, 안쪽 25 ~ 195). 두 줄 사이 벽은 50 -> 50 - shift mm 가 된다
+        top = d.AMR_BLOCK_SIZE[2]
+        for x0, x1 in ((-440.0, -245.0), (-195.0, -25.0), (25.0, 195.0), (245.0, 440.0)):
+            shape = shape.fuse(cq.Workplane("XY").box(x1 - x0, shift, top - floor, centered=False).translate((x0, -215.0, floor)).val())
+            shape = shape.cut(cq.Workplane("XY").box(x1 - x0, shift, top - floor + 1.0, centered=False).translate((x0, -25.0, floor)).val())
+        shape = shape.clean()
+    p.add(shape, "block", (0.72, 0.70, 0.62))
     slots = {}
     for slot, r, c, kind, x, y in lay.amr_slots():
         slots[slot] = {"row": r, "col": c, "kind": lay.AMR_KIND_NAME[kind], "tray_asset": kind, "robot": lay.AMR_KIND_ROBOT[lay.AMR_KIND_NAME[kind]],

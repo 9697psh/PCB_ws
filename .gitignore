@@ -39,3 +39,9 @@ isaac/picow_cell_v*_*/
 
 # 타 팀 공유용으로 묶은 압축 파일
 isaac/picow_cell/share/
+
+# 다른 팀이 준 인터페이스 문서 (팀 망 주소가 들어 있다) 와 예전 버전 사본은 공개 저장소에 올리지 않는다. 약속 파일 smt_contract.py 와 검사기는 올린다
+isaac/picow_cell/smt_ros/v1_backup/
+isaac/picow_cell/smt_ros/SMT_INTERFACE_PROMPT.md
+isaac/picow_cell/smt_ros/PROMPT_ISAAC.md
+isaac/picow_cell/smt_ros/PROMPT_VISION.md

@@ -140,6 +140,7 @@ class Zones:
 
     def __init__(self):
         self.owner = {}
+        self.waiting = {}                                        # 구역 -> 들어가려고 기다리는 팔 (물건을 든 채 기다릴 수 있다)
         self.log = []                                            # (구역, 누가, "in" / "out")
 
     def acquire(self, zone, who):
@@ -157,8 +158,10 @@ class Zones:
 
     def wait(self, zone, who):
         """구역이 빌 때까지 기다렸다가 들어간다 (제너레이터)"""
+        self.waiting[zone] = who
         while not self.acquire(zone, who):
             yield
+        self.waiting.pop(zone, None)
 
 
 def amr_tray_ready(stage, tray_path, slot):
@@ -432,15 +435,17 @@ class SuctionArm(Arm):
 # 로봇 A 의 일: 06 ~ 09
 # ============================================================
 def unit_order(line):
-    """집는 순서 (시나리오 06 ~ 08): 첫 OK, 첫 NG, 첫 REPAIR, 나머지는 번호 순"""
+    """집는 순서: OK 유닛을 모두 먼저 (번호 순), 그다음 NG / REPAIR 를 번호 순.
+    팀 약속 (SMT 인터페이스 v1: 로봇 A 는 OK 유닛부터 처리한다) 에 맞췄다. 그 전에는 시나리오 06 ~ 08 대로 첫 OK, 첫 NG, 첫 REPAIR, 나머지 순이었다"""
     left = line.units_left()
-    first = []
-    for disposition in ("OK", "NG", "REPAIR"):
-        for i in left:
-            if line.unit_result(i)["disposition"] == disposition:
-                first.append(i)
-                break
-    return first + [i for i in left if i not in first]
+    ok = [i for i in left if line.unit_result(i)["disposition"] == "OK"]
+    return ok + [i for i in left if i not in ok]
+
+
+def pocket_index(frames, asset, pocket):
+    """포켓 이름 -> 0 부터의 순번 (smt_frames.json 의 포켓 순서)"""
+    key = "pico_seats" if "pico_seats" in frames[asset] else "tripler_seats"
+    return sorted(frames[asset][key]).index(pocket)
 
 
 def carry(arm, prim_path, motion):
@@ -540,18 +545,32 @@ def place_unit(arm, stage, book, prim_path, tray, asset, slot, pocket):
     return ok, (f"포켓 중심에서 x {err[0] * 1000:+.2f} y {err[1] * 1000:+.2f} z {err[2] * 1000:+.2f} mm, 방향 {yaw_err:+.1f} deg"), err, yaw_err
 
 
-def robot_a_task(arm, line, book, log, events, zones=None):
+def robot_a_task(arm, line, book, log, events, zones=None, emit=None, status=None, gate=None):
     """로봇 A 가 패널마다 06 ~ 09 를 한다. events: 결과를 받는 리스트 (dict)"""
     stage = book.stage
     zones = zones or Zones()
     board_top = smt_d.PICO_T * MM / 2.0                            # 유닛 원점(판 두께의 가운데)에서 윗면까지
     park = np.array(cfg.smt_world(smt.X_PICK, smt.Y_CUT, 0.0))      # 쉬는 자리: 픽업 스테이션 위 (공유 구역 밖)
+    status = status if status is not None else {}
+    status.setdefault("scrap_count", 0)
+
+    def ev(kind, **data):                                         # 사건 (ROS 연결 층이 /smt/event 로 낸다)
+        if emit:
+            emit("robot", kind, **data)
+
+    def st(state, task="", step=None, item=None, target=None):    # 지금 하는 일 (ROS 연결 층이 /smt/robot/state 로 낸다)
+        status.update(state=state, task=task, step=step, item=item, target=target)
+
+    st("idle", "패널 기다림")
     scrap = np.array(cfg.smt_world(*smt.PLACEMENTS["scrap_bin"][1:4]))
     frames_done = 0
     while True:
         while not line.pick_ready():
             yield
         panel_id = line.panel_id()
+        while gate is not None and not gate(panel_id):            # 처분(판정)이 올 때까지 집지 않는다
+            st("wait", "판정 기다림", "06")
+            yield
         yield from arm.wait(0.5)                                  # 분리 직후 유닛이 가라앉을 때까지
         log(f"로봇 A: 패널 {panel_id} 분류 시작 (순서 {unit_order(line)})")
         log(f"로봇 A: {arm.describe()}")
@@ -576,12 +595,17 @@ def robot_a_task(arm, line, book, log, events, zones=None):
                     break
                 if i not in waiting_said:
                     waiting_said.add(i)
+                    ev("unit_deferred", robot="A", board_id=result["board_id"], reason=(", ".join(f"{k} {v}" for k, v in why.items()) or "빈 포켓 없음"))
                     log(f"로봇 A: 유닛 {result['board_id']} ({result['disposition']}) 는 놓을 자리가 준비되지 않아 둔다: "
                         + (", ".join(f"{k} {v}" for k, v in why.items()) or "빈 포켓 없음"))
             if chosen is None:
+                st("wait", "놓을 자리 기다림", "08")
                 yield from arm.wait(0.5)                          # 자리가 날 때까지 기다린다 (AMR 복귀, 로봇 B 가 버퍼를 비움)
                 continue
             i, result, (tray, asset, slot, pocket) = chosen
+            step_no = "06" if result["disposition"] == "OK" else "07"
+            where = ("OK 버퍼" if slot is None else f"AMR {slot}") + f" p{pocket_index(book.frames, asset, pocket)}"
+            st("busy", f"{result['disposition']} 를 집는 중", step_no, result["board_id"], where)
             prim = line.unit_prim(i)
             book.reserve(tray, pocket, result["board_id"])
             t0 = line.now
@@ -599,12 +623,19 @@ def robot_a_task(arm, line, book, log, events, zones=None):
                 continue
             if not line.mark_unit_picked(i):                      # 이미 집힌 유닛이면 (있어서는 안 된다) 내려놓지 않고 멈춘다
                 raise RuntimeError(f"유닛 {result['board_id']} 를 두 번 집었다")
+            ev("unit_picked", robot="A", board_id=result["board_id"])
+            st("busy", f"{result['disposition']} 를 {'OK 버퍼' if slot is None else 'AMR'} 에 놓는 중", step_no, result["board_id"], where)
             zone = "ok_buffer" if slot is None else "amr_block"   # 공유 구역: 비어 있을 때만 들어간다 (유닛은 든 채로 기다린다)
             yield from carry(arm, prim, zones.wait(zone, "A"))
             ok, text, err, yaw_err = yield from place_unit(arm, stage, book, prim, tray, asset, slot, pocket)
             yield from go_above(arm, park, Z_PICK_ABOVE)          # 구역 밖으로 나온 뒤에 자리를 내준다
             zones.release(zone, "A")
             book.fill(tray, pocket, result["board_id"], prim)
+            if ok:
+                ev("unit_placed", robot="A", board_id=result["board_id"], disposition=result["disposition"], dest="ok_buffer" if slot is None else "amr",
+                   slot=slot, pocket=pocket_index(book.frames, asset, pocket))
+            else:
+                ev("place_failed", robot="A", board_id=result["board_id"], reason=text)
             events.append(dict(kind="placed", board_id=result["board_id"], disposition=result["disposition"], board=result["board"],
                                tray=tray, pocket=pocket, prim=prim, ok=bool(ok), offset_mm=[round(float(v) * 1000, 3) for v in err],
                                yaw_err_deg=round(float(yaw_err), 2), sim_time=round(line.now, 2), seconds=round(line.now - t0, 2)))
@@ -614,6 +645,7 @@ def robot_a_task(arm, line, book, log, events, zones=None):
         # 09 빈 프레임 -> 스크랩함
         frame = line.frame_prim()
         t0 = line.now
+        st("busy", "빈 프레임을 스크랩함에 버리는 중", "09")
         line.release_frame()                                      # 입구 클램프를 내려 프레임을 푼다
         pos, _ = pose_of(stage, frame)
         yield from go_above(arm, pos, Z_PICK_ABOVE)
@@ -635,6 +667,8 @@ def robot_a_task(arm, line, book, log, events, zones=None):
         inside = (abs(fpos[0] - scrap[0]) < size[0] * MM / 2 and abs(fpos[1] - scrap[1]) < size[1] * MM / 2
                   and fpos[2] < scrap[2] + size[2] * MM)
         frames_done += 1
+        status["scrap_count"] = frames_done
+        ev("frame_scrapped", robot="A", panel_id=panel_id)
         events.append(dict(kind="frame", panel_id=panel_id, prim=frame, ok=bool(inside), sim_time=round(line.now, 2),
                            position=[round(float(v), 4) for v in fpos], seconds=round(line.now - t0, 2)))
         log(f"로봇 A: 패널 {panel_id} 프레임 -> 스크랩함: {'성공' if inside else '실패'} "
@@ -642,6 +676,7 @@ def robot_a_task(arm, line, book, log, events, zones=None):
         yield from arm.move_linear(np.array([scrap[0], scrap[1], Z_SCRAP_ABOVE]))
         yield from go_above(arm, park, Z_PICK_ABOVE)              # 대기 자세(테이블 위)로 가지 않는다: 로봇 B 가 OK 버퍼를 쓴다
         events.append(dict(kind="panel_done", panel_id=panel_id, sim_time=round(line.now, 2)))
+        st("idle", "패널 기다림")
 
 
 # ============================================================
@@ -652,7 +687,8 @@ def robot_a_task(arm, line, book, log, events, zones=None):
 #   13  세 슬롯이 모두 체결됐으면 가운데 Pico 를 잡아 조립체를 AMR 의 완제품 트레이에 놓는다
 # 그리퍼는 보이기만 한다 (충돌 없음, 핑거가 움직이지 않는다). 잡기 = 죠 사이에 보드가 허용 범위로 들어와 있을 때 link_6 과 보드 사이에 FixedJoint
 #   (docs/smt_reference/robot_b_gripper_note.md 6, 7 절의 값과 순서를 따른다)
-# 팔이 다니는 범위: 몸통 176 ~ 250 deg (서쪽의 테이블 ~ 남서쪽의 AMR). 어깨 하우징이 남 ~ 남동쪽에 머물러 양쪽 테이블에 닿지 않는다
+# 팔이 다니는 범위: 몸통 0 (동쪽, 대기) ~ -184 deg (서쪽의 테이블). 시계 방향으로만 돈다: 어깨 하우징이 북 -> 동 -> 남쪽을 지나 가운데 테이블에 닿지 않는다
+#   일이 없으면 동쪽의 대기 자리로 물러난다 (가운데 테이블 밖. 로봇 A 와 떨어진다)
 # ============================================================
 grip = cfg.grip
 B_Z_TABLE = 0.93                # 테이블 위를 지나는 높이 (죠 끝). 꽂힌 Pico 윗면 0.875 위 5 cm
@@ -682,7 +718,7 @@ class GripperArm(Arm):
 
     def __init__(self, prim_path, name="robot_b"):
         super().__init__(prim_path, name, cfg.ROBOT_B_URDF, cfg.ROBOT_B_DESCRIPTION, "grip_tcp", prim_path + "/link_6/grip_tcp",
-                         cfg.HOME_DEG_OF[prim_path], wrist_flip=False, j1_center=np.radians(215.0))
+                         cfg.HOME_DEG_OF[prim_path], wrist_flip=False, j1_center=np.radians(-145.0))
         self.link6 = prim_path + "/link_6"
         self.stage = omni.usd.get_context().get_stage()
         self.held, self.joint_path, self.joint_count = None, None, 0
@@ -799,7 +835,7 @@ def align_over(arm, stage, prim_path, want_xy, tol, tries=8):
     return miss
 
 
-def robot_b_task(arm, book, log, events, zones, status, ok_incoming=lambda: 0):
+def robot_b_task(arm, book, log, events, zones, status, ok_incoming=lambda: 0, products=None, emit=None):
     """로봇 B 가 10 ~ 13 을 되풀이한다. events: 결과 (dict) 를 받는 리스트, status["waiting"]: 할 일이 없어 기다리는 까닭 (없으면 None)
     ok_incoming(): 픽업 스테이션에 아직 남아 있는 OK 유닛 수. 새 조립은 보드 세 장이 확보됐을 때만 시작한다 (ASSEMBLY_START_MIN_OK)"""
     stage = book.stage
@@ -807,8 +843,18 @@ def robot_b_task(arm, book, log, events, zones, status, ok_incoming=lambda: 0):
     buffer_tray = f"{cfg.SMT_PRIM}/ok_buffer"
     triplers = [key for key, spec in sorted(smt.DEMO_OBJECTS.items()) if spec[0] == "tripler"]
     nest = f"{cfg.SMT_PRIM}/tripler_nest_tray"
-    assemblies = {key: dict(assembly_id=None, slots={}, seat={}, state="empty") for key in triplers}
-    products = {}                                                 # (AMR 슬롯, 포켓) -> assembly_id
+    assemblies = {key: dict(assembly_id=None, n=None, slots={}, seat={}, state="empty") for key in triplers}
+    status["assemblies"] = assemblies                             # ROS 연결 층이 네스트 상태를 여기서 읽는다
+
+    def ev(kind, **data):
+        if emit:
+            emit("robot", kind, **data)
+
+    def st(state, task="", step=None, item=None, target=None):
+        status.update(state=state, task=task, step=step, item=item, target=target)
+
+    st("idle", "OK 보드 기다림")
+    products = products if products is not None else {}           # (AMR 슬롯, 포켓) -> assembly_id. AMR 스테이션(smt_amr)과 같이 본다
     made = 0
     yaw0 = arm.yaw_work
     log(f"로봇 B: 일하는 방향 = 도구를 {yaw0:+.1f} deg 돌린 방향 (닫는 방향이 월드 x), 대기 자리 {np.round(arm.tcp_cmd, 3)}")
@@ -821,24 +867,29 @@ def robot_b_task(arm, book, log, events, zones, status, ok_incoming=lambda: 0):
         return np.array([p[0], p[1], p[2]]), float(np.degrees(np.arctan2(r[0][1], r[0][0])))
 
     def wait_for(reason):
+        """기다린다 (제너레이터). 처음 기다리기 시작할 때 동쪽의 대기 자리로 물러난다"""
         if status.get("waiting") != reason:
             status["waiting"] = reason
             log(f"로봇 B: 기다림 - {reason}")
+        st("wait", reason, status.get("step"))
+        if float(np.max(np.abs(arm.q_cmd - arm.q_home))) > 1e-3:
+            if arm.tcp_cmd[2] < B_Z_TABLE - 1e-3:
+                yield from arm.move_linear(np.array([arm.tcp_cmd[0], arm.tcp_cmd[1], B_Z_TABLE]))
+            yield from arm.move_home()
+        yield
 
     while True:
         # ---------- 10: 조립할 Tripler (빈 슬롯이 있는 것, 번호가 작은 것부터)
-        tripler = next((k for k in triplers if assemblies[k]["state"] in ("empty", "building")), None)
+        tripler = next((k for k in triplers if assemblies[k]["state"] in ("empty", "building", "done")), None)
         if tripler is None:
-            wait_for("조립할 Tripler 가 없다 (네스트 트레이를 다 썼다)")
-            yield
+            yield from wait_for("조립할 Tripler 가 없다 (네스트 트레이를 다 썼다)")
             continue
         asm = assemblies[tripler]
         tripler_prim = f"{cfg.SMT_PRIM}/{tripler}"
         if asm["state"] == "empty":
             have = len(book.filled(buffer_tray)) + int(ok_incoming())
             if have < ASSEMBLY_START_MIN_OK:                      # 한두 장만 꽂힌 조립체를 만들지 않는다 (남는 OK 는 버퍼에 둔다)
-                wait_for(f"새 조립을 시작할 OK 보드가 모자란다 ({have} / {ASSEMBLY_START_MIN_OK} 장)")
-                yield
+                yield from wait_for(f"새 조립을 시작할 OK 보드가 모자란다 ({have} / {ASSEMBLY_START_MIN_OK} 장)")
                 continue
             _, tray_key, pocket = smt.DEMO_OBJECTS[tripler]
             m = world_matrix(stage, nest)
@@ -854,7 +905,8 @@ def robot_b_task(arm, book, log, events, zones, status, ok_incoming=lambda: 0):
                 continue
             lock.GetAttribute("physics:jointEnabled").Set(True)   # 네스트 트레이에 고정 (완성품을 들기 직전에 푼다)
             made += 1
-            asm.update(assembly_id=f"ASSY-{made:03d}", state="building")
+            asm.update(assembly_id=f"ASSY-{made:03d}", n=made, state="building")
+            ev("tripler_fixed", robot="B", nest=triplers.index(tripler), assembly_id=made)
             log(f"로봇 B: {tripler} 확인 (자리에서 {np.hypot(err[0], err[1]) * 1000:.2f} mm, {yaw:+.2f} deg) -> 조립체 {asm['assembly_id']} 시작")
 
         # ---------- 11, 12: 빈 슬롯에 Pico 를 꽂는다
@@ -862,16 +914,14 @@ def robot_b_task(arm, book, log, events, zones, status, ok_incoming=lambda: 0):
         if slot is not None:
             ready = book.filled(buffer_tray)
             if not ready:
-                wait_for(f"OK 버퍼에 보드가 없다 ({asm['assembly_id']} 슬롯 {slot} 차례)")
-                yield
+                yield from wait_for(f"OK 버퍼에 보드가 없다 ({asm['assembly_id']} 슬롯 {slot} 차례)")
                 continue
             if not zones.acquire("ok_buffer", "B"):
-                wait_for("OK 버퍼에 로봇 A 가 있다")
-                yield
+                yield from wait_for("OK 버퍼에 로봇 A 가 있다")
                 continue
             status["waiting"] = None
             pocket, board_id, unit = ready[0]
-            t0 = len(events)
+            st("busy", f"OK 버퍼에서 집는 중 (슬롯 {slot})", "11" if slot < 2 else "12", board_id, f"조립체 {asm['n']} 슬롯 {slot}")
             pos, unit_yaw = pose_of(stage, unit)
             grasp_z = pos[2] + JAW_TIP_BELOW_ORIGIN + GRIP_STANDOFF
             arm.open(grip.OPEN_WIDTH_WIDE)
@@ -887,6 +937,8 @@ def robot_b_task(arm, book, log, events, zones, status, ok_incoming=lambda: 0):
             yield from carry(arm, unit, arm.wait(0.2))
             yield from carry(arm, unit, arm.move_linear(np.array([arm.tcp_cmd[0], arm.tcp_cmd[1], B_Z_TABLE]), speed=0.10))
             book.take(buffer_tray, pocket)
+            ev("board_taken", robot="B", board_id=board_id, pocket=pocket_index(frames, "ok_buffer", pocket))
+            st("busy", f"슬롯 {slot} 에 꽂는 중", "11" if slot < 2 else "12", board_id, f"조립체 {asm['n']} 슬롯 {slot}")
             # 슬롯 위로. 슬롯 0 은 OK 버퍼 바로 옆(죠가 버퍼 쪽으로 6 cm 나온다)이라 꽂기를 마칠 때까지 버퍼를 내주지 않는다
             seat, tripler_yaw = slot_target(tripler, slot)
             off = arm.held_offset(stage, unit)
@@ -918,6 +970,9 @@ def robot_b_task(arm, book, log, events, zones, status, ok_incoming=lambda: 0):
             record = dict(kind="seat", assembly_id=asm["assembly_id"], tripler=tripler, slot=slot, board_id=board_id, ok=bool(seated),
                           offset_mm=[round(float(v) * 1000, 3) for v in err], yaw_err_deg=round(float(yaw_err), 3), tilt_deg=round(tilt, 3), from_pocket=pocket)
             events.append(record)
+            ev("insert_attempt", robot="B", assembly_id=asm["n"], slot=slot, board_id=board_id, ok=bool(seated),
+               err_xy_mm=round(float(np.hypot(err[0], err[1])) * 1000, 3), err_deg=round(abs(float(yaw_err)), 3), attempt=1,
+               depth_mm=round((INSERT_DEPTH - float(err[2])) * 1000, 2))
             if not seated:
                 raise RuntimeError(f"{board_id} 가 슬롯 {slot} 에 체결되지 않았다: x {err[0] * 1000:+.2f} y {err[1] * 1000:+.2f} z {err[2] * 1000:+.2f} mm, 방향 {yaw_err:+.2f} deg, 기울기 {tilt:.2f} deg")
             local = [v * MM for v in frames["tripler"]["slots"][f"slot_{slot}"]["pico_origin"]]
@@ -930,6 +985,9 @@ def robot_b_task(arm, book, log, events, zones, status, ok_incoming=lambda: 0):
             yield from arm.wait(0.2)
             yield from arm.move_linear(np.array([arm.tcp_cmd[0], arm.tcp_cmd[1], B_Z_TABLE]), speed=0.10)   # 옆으로 움직이지 않고 곧게 올라간다
             zones.release("ok_buffer", "B")
+            if len(asm["slots"]) == len(SLOT_ORDER):              # 세 슬롯이 모두 체결됐다
+                asm["state"] = "done"
+                ev("assembly_done", assembly_id=asm["n"], nest=triplers.index(tripler), boards=[asm["slots"][k] for k in SLOT_ORDER], result="pass")
             continue
 
         # ---------- 13: 세 슬롯이 모두 체결됐다 -> AMR 완제품 트레이
@@ -942,15 +1000,14 @@ def robot_b_task(arm, book, log, events, zones, status, ok_incoming=lambda: 0):
                 target = (amr_slot, tray, free[0])
                 break
         if target is None:
-            wait_for(f"{asm['assembly_id']} 를 놓을 AMR 완제품 자리가 없다 (AMR 없음 / 잠금 풀림 / 가득 참)")
-            yield
+            yield from wait_for(f"{asm['assembly_id']} 를 놓을 AMR 완제품 자리가 없다 (AMR 없음 / 잠금 풀림 / 가득 참)")
             continue
         if not zones.acquire("amr_block", "B"):
-            wait_for("AMR 트레이 블록에 로봇 A 가 있다")
-            yield
+            yield from wait_for("AMR 트레이 블록에 로봇 A 가 있다")
             continue
         status["waiting"] = None
         amr_slot, tray, pocket = target
+        st("busy", "완성품을 AMR 에 놓는 중", "13", None, f"AMR {amr_slot} p{pocket_index(frames, 'product_tray', pocket)}")
         mid = asm["units"][1]                                     # 가운데 Pico 의 양 변을 잡는다
         pos, unit_yaw = pose_of(stage, mid)
         grasp_z = pos[2] + JAW_TIP_BELOW_ORIGIN + GRIP_STANDOFF
@@ -995,7 +1052,9 @@ def robot_b_task(arm, book, log, events, zones, status, ok_incoming=lambda: 0):
         p = world_matrix(stage, tray).Transform(Gf.Vec3d(*[v * MM for v in frames["product_tray"]["tripler_seats"][pocket]]))
         err = pos - np.array([p[0], p[1], p[2]])
         placed = abs(err[0]) < 0.001 and abs(err[1]) < 0.001 and abs(err[2]) < 0.001 and tilt_of(stage, tripler_prim) < 1.0
-        products[(amr_slot, pocket)] = asm["assembly_id"]
+        products[(amr_slot, pocket)] = f"asm-{asm['n']}"            # 팀 약속의 완제품 item_id
+        if placed:
+            ev("assembly_placed", robot="B", assembly_id=asm["n"], slot=amr_slot, pocket=pocket_index(frames, "product_tray", pocket))
         asm["state"] = "shipped" if placed else "misplaced"
         events.append(dict(kind="product", assembly_id=asm["assembly_id"], tripler=tripler, ok=bool(placed), amr_slot=amr_slot, pocket=pocket,
                            boards={str(k): v for k, v in sorted(asm["slots"].items())}, offset_mm=[round(float(v) * 1000, 3) for v in err],
@@ -1007,3 +1066,47 @@ def robot_b_task(arm, book, log, events, zones, status, ok_incoming=lambda: 0):
         yield from arm.move_linear(np.array([via[0], via[1], B_Z_TABLE]))
         yield from arm.move_home()                                # 테이블 쪽 대기 자리로 (AMR 위에서 물러난다)
         zones.release("amr_block", "B")
+
+
+# ============================================================
+# 두 팔 사이 간격 감시: 구역 잠금으로는 드러나지 않는 접근을 잡는다 (로봇 B 의 그리퍼는 충돌이 없어 부딪혀도 물리로는 안 드러난다)
+#   팔을 어깨 - 팔꿈치 - 손목 - 플랜지 - 도구 끝을 잇는 선분들로 보고, 두 팔의 선분 사이 가장 가까운 거리에서 팔 굵기를 뺀다
+# ============================================================
+ARM_RADIUS = 0.07               # 선분에서 팔 겉면까지 (링크 반지름과 그리퍼 몸통의 대략). 어깨 하우징처럼 옆으로 나온 부분은 반영하지 못한다
+ARM_CLEARANCE_MIN = 0.05        # 두 팔 겉면 사이가 이보다 가까워지면 멈춘다
+
+
+def _segment_distance(p1, q1, p2, q2):
+    """두 선분 사이의 가장 가까운 거리"""
+    d1, d2, r = q1 - p1, q2 - p2, p1 - p2
+    a, e, f = float(d1 @ d1), float(d2 @ d2), float(d2 @ r)
+    if a < 1e-12 and e < 1e-12:
+        return float(np.linalg.norm(r))
+    if a < 1e-12:
+        s, u = 0.0, min(max(f / e, 0.0), 1.0)
+    else:
+        c = float(d1 @ r)
+        if e < 1e-12:
+            s, u = min(max(-c / a, 0.0), 1.0), 0.0
+        else:
+            b = float(d1 @ d2)
+            den = a * e - b * b
+            s = min(max((b * f - c * e) / den, 0.0), 1.0) if den > 1e-12 else 0.0
+            u = (b * s + f) / e
+            if u < 0.0:
+                s, u = min(max(-c / a, 0.0), 1.0), 0.0
+            elif u > 1.0:
+                s, u = min(max((b - c) / a, 0.0), 1.0), 1.0
+    return float(np.linalg.norm(p1 + d1 * s - (p2 + d2 * u)))
+
+
+def arm_chain(stage, arm):
+    """팔의 뼈대: 어깨, 팔꿈치, 손목, 플랜지, 도구 끝의 월드 위치"""
+    pts = [pose_of(stage, f"{arm.prim_path}/{link}")[0] for link in ("link_2", "link_3", "link_4", "link_6")]
+    return pts + [arm.tcp_position()]
+
+
+def arms_clearance(stage, arm_a, arm_b):
+    """두 팔 겉면 사이의 가장 가까운 거리 (m). 음수면 겹친 것"""
+    a, b = arm_chain(stage, arm_a), arm_chain(stage, arm_b)
+    return min(_segment_distance(a[i], a[i + 1], b[j], b[j + 1]) for i in range(len(a) - 1) for j in range(len(b) - 1)) - 2.0 * ARM_RADIUS

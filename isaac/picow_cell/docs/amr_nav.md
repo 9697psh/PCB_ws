@@ -72,6 +72,8 @@ python3 ~/pcb_ws/isaac/picow_cell/nav/amr_trip_test.py tour
 - RViz 의 `2D Pose Estimate` 는 누를 필요가 없다 (아래 4 절의 기본 방식에서는 눌러도 위치가 안 바뀐다).
 - 통로 지도를 끄고 가장 짧은 길로 보내려면 `run_nav2.sh --no-lanes`. 통로 지도는 `python3 nav/build_lane_mask.py` 로 다시 만든다 (배치나 Nav2 지도를 바꾼 뒤).
 - **AMR 만 빨리 시험할 때** (화면 없이): 1) 의 마지막 줄을 `isaac_python run_scene_v4.py --team --headless --no-viewport --no-aoi-camera` 로.
+- **셀과 연결해서 돌릴 때** (시나리오 14: 로봇이 실은 뒤 AMR 반출): 3) 을 `python3 .../amr_trip_test.py --serve` 로 켜 두면 셀이 `/amr/tour_request` 로 요청할 때 순회한다.
+  Isaac 은 `run_scene_v4.py --panels 1` (ROS 켬). 설명과 결과: [README_v4.md](../README_v4.md) 의 'AMR 반출' 절.
 
 ## 4. 위치를 어떻게 아는가 (중요)
 

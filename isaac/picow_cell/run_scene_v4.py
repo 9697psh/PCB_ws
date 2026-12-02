@@ -35,8 +35,13 @@ parser.add_argument("--no-ros", action="store_true")
 parser.add_argument("--no-aoi-camera", action="store_true")
 parser.add_argument("--no-robot", action="store_true", help="로봇을 움직이지 않고 유닛을 순간 이동으로 놓는다 (라인만 볼 때)")
 parser.add_argument("--no-robot-b", action="store_true", help="로봇 B 는 세워 둔다 (로봇 A 의 분류만 볼 때)")
+parser.add_argument("--no-amr-depart", action="store_true", help="AMR 반출(14)을 요청하지 않는다")
 parser.add_argument("--team", action="store_true", help="패널 없이 씬만 (예전 명령과 맞추려고 둔 이름. --panels 0 과 같다)")
-parser.add_argument("--panels", type=int, default=1, help="흘릴 데모 패널 수")
+parser.add_argument("--panels", type=int, default=None, help="스스로 흘릴 패널 수 (기본 1. --ros 면 기본 0: 패널은 S11 로 받는다)")
+parser.add_argument("--ros", action="store_true", help="팀 약속 SMT 인터페이스 v1 대로 상태 / 사건을 내고 명령을 받는다 (smt_ros/smt_ros_bridge.py)")
+parser.add_argument("--minor", action="store_true", help="이름에 Minor 가 든 보드(작은 불량)도 무작위 패널에 쓴다. 기본은 쓰지 않는다 (2026-12-01 통합 테스트: Minor 는 스폰하지 않는다)")
+parser.add_argument("--self-disposition", action="store_true", help="--ros 에서 시스템 모니터 없이 시험할 때: 처분을 S7 대신 정답으로 정한다")
+parser.add_argument("--units", type=str, default="demo", help="패널의 유닛 구성: demo | random (= --random) | 0,2,0,0,1,0 (유닛 0 ~ 5 의 label)")
 parser.add_argument("--save-images", type=str, default="", help="AOI 사진 + 정답(.json) + 깊이(.npy) 를 이 폴더에")
 parser.add_argument("--no-depth", action="store_true", help="깊이를 읽지 않는다 (--save-images 와 같이 쓸 때 .npy 를 안 남긴다)")
 parser.add_argument("--random", action="store_true", help="패널마다 유닛 6 장의 보드를 무작위로 (정상 / 파손 / 누락 / 조립 불량)")
@@ -46,8 +51,12 @@ parser.add_argument("--aoi-only", action="store_true", help="AOI 촬영만 하�
 parser.add_argument("--quit-when-done", action="store_true")
 parser.add_argument("--report", type=str, default="")
 args, _ = parser.parse_known_args()
+if args.panels is None:
+    args.panels = 0 if (args.ros or args.team) else 1
 if args.team:
     args.panels = 0
+if args.ros and args.no_ros:
+    parser.error("--ros 와 --no-ros 를 같이 쓸 수 없습니다")
 if args.aoi_only:
     args.no_robot = True
 
@@ -72,6 +81,9 @@ from isaacsim.core.prims import SingleRigidPrim
 from isaacsim.core.utils.stage import is_stage_loading, open_stage
 
 import cell_config_v4 as cfg
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "smt_ros"))     # 팀 약속 파일 (smt_contract.py) 과 연결 층
+import smt_amr
 import smt_line
 import smt_robot
 
@@ -96,13 +108,15 @@ world = World(stage_units_in_meters=1.0, physics_dt=PHYSICS_DT, rendering_dt=PHY
 world.reset()
 stage = omni.usd.get_context().get_stage()
 save_dir = Path(args.save_images) if args.save_images else cfg.CELL_DIR / "captures"
-line = smt_line.SmtLine(world, save_dir=save_dir, camera=not args.no_aoi_camera, depth=bool(args.save_images) and not args.no_depth)
+# AOI 카메라의 초점 거리는 설정값을 따른다 (씬을 다시 만들지 않아도 사진 배율이 맞게)
+stage.GetPrimAtPath(cfg.AOI_CAMERA_PRIM).GetAttribute("focalLength").Set(cfg.AOI_CAMERA_FOCAL)
+line = smt_line.SmtLine(world, save_dir=save_dir, camera=not args.no_aoi_camera, depth=(bool(args.save_images) or args.ros) and not args.no_depth)
 
 # --random: 보드 목록 (assets/pcb/<종류>/*.usd). incline 은 보드가 아니라 보드 위 부품이 기울어진 것이라 패널에도 쓴다 (라벨 3)
 rng = np.random.default_rng(args.seed)
 BOARDS = {}
 for usd in sorted(cfg.PCB_USD_DIR.glob("*/*.usd")):
-    if usd.stem.endswith("_raw"):
+    if usd.stem.endswith("_raw") or ("minor" in usd.stem.lower() and not args.minor):
         continue
     label = next((lab for prefix, lab in smt_d.LABEL_OF_BOARD_PREFIX.items() if usd.stem.startswith(prefix)), None)
     if label is not None:
@@ -162,18 +176,53 @@ class Placer:
 
 
 placer = Placer()
+
+
+def panel_units():
+    """다음 패널의 유닛 번호 -> 보드 이름 (--units). None 이면 데모 패널"""
+    if args.units == "random" or (args.units == "demo" and args.random):
+        return random_units()
+    if args.units == "demo":
+        return None
+    labels = [int(v) for v in args.units.split(",")]
+    if len(labels) != 6 or any(lab not in BOARDS or not BOARDS[lab] for lab in labels):
+        raise SystemExit(f"--units 는 demo, random, 또는 label 6 개 (0 ~ 3) 입니다: {args.units}")
+    return {i: str(rng.choice(BOARDS[lab])) for i, lab in enumerate(labels)}
+
+
+panel_units()                                                    # 잘못 적었으면 시작할 때 알린다
+log("패널에 쓰는 보드: " + ", ".join(f"label {lab}: {len(names)} 종" for lab, names in sorted(BOARDS.items())) + ("" if args.minor else " (Minor 는 뺐다)"))
 report = {"panels": [], "placed": [], "robot_a": [], "robot_b": []}
 robot_task, robot_b_task = None, None
 zones = smt_robot.Zones()                                        # 공유 구역 (OK 버퍼, AMR 트레이 블록): 한 번에 한 팔만
 b_status = {"waiting": None}
 b_idle_since = None
+products = {}                                                    # (AMR 슬롯, 포켓) -> 조립체 ID
+# AMR 스테이션 (14): 출발 조건을 보고 순회 노드(nav/amr_trip_test.py --serve)에 반출을 요청한다
+station = smt_amr.AmrStation(stage, book, zones, log, products, ros=not args.no_ros, now=lambda: line.now)
+depart_enabled = not args.no_amr_depart and not args.no_ros
+job_done_t = None
+clearance = {"min": 9.9}                                        # 두 팔 겉면 사이의 가장 가까웠던 거리 (m)
 if not args.no_robot:
     arm_a = smt_robot.SuctionArm(cfg.ROBOT_A_PRIM, "robot_a")
-    robot_task = smt_robot.robot_a_task(arm_a, line, book, log, report["robot_a"], zones)
+    robot_task = True                                             # 아래에서 연결 층을 만든 뒤 작업을 시작한다
+# 팀 연결 층 (--ros): 상태 / 사건을 내고 S7, S11, S12, 긴급 정지를 받는다
+bridge = None
+status_a = {}
+if args.ros:
+    import smt_ros_bridge
+
+    bridge = smt_ros_bridge.Bridge(line, station, book, zones, log, {"A": status_a, "B": b_status}, self_disposition=args.self_disposition)
+    bridge.units_for_spawn = panel_units
+emit = bridge.emit if bridge else None
+if robot_task:
+    robot_task = smt_robot.robot_a_task(arm_a, line, book, log, report["robot_a"], zones, emit=emit, status=status_a,
+                                        gate=(lambda pid: line.disposed(pid)) if bridge else None)
     if not args.no_robot_b:
         arm_b = smt_robot.GripperArm(cfg.ROBOT_B_PRIM, "robot_b")
         robot_b_task = smt_robot.robot_b_task(arm_b, book, log, report["robot_b"], zones, b_status,
-                                              ok_incoming=lambda: sum(line.unit_result(i)["disposition"] == "OK" for i in line.units_left()))
+                                              ok_incoming=lambda: sum(line.unit_result(i)["disposition"] == "OK" for i in line.units_left()),
+                                              products=products, emit=emit)
 spawned, spawn_wait = 0, 0.0
 ready_t, picks, watch = None, 0.0, None
 done_t = None
@@ -190,14 +239,20 @@ while simulation_app.is_running():
     # 패널 투입: 스폰 자리와 AOI 레인이 비면 다음 패널
     spawn_wait -= dt
     if spawned < args.panels and spawn_wait <= 0.0:
-        if line.spawn_panel(random_units() if args.random else None) is not None:
+        new_id = line.spawn_panel(panel_units())
+        if new_id is not None:
             spawned += 1
+            if emit:
+                emit("line", "panel_spawned", panel_id=new_id)
         spawn_wait = 1.0
 
     if args.aoi_only:                                            # 촬영이 끝난 패널은 바로 치운다
         line.discard_aoi_panel()
     # 로봇 A: 픽업 가능해지면 06 ~ 09 를 한다
-    if robot_task is not None:
+    estop = bool(bridge and bridge.estop)                         # 긴급 정지: 두 로봇은 마지막 자세에서 서 있는다
+    if bridge:
+        bridge.step()
+    if robot_task is not None and not estop:
         try:
             next(robot_task)
         except Exception as e:                                   # IK 실패 등: 팔을 세우고 라인은 계속 돌린다
@@ -205,9 +260,12 @@ while simulation_app.is_running():
             if not isinstance(e, RuntimeError):
                 traceback.print_exc()
             report["robot_a"].append(dict(kind="stopped", reason=str(e), sim_time=round(line.now, 2)))
+            status_a.update(state="error", error=str(e)[:200])
+            if emit:
+                emit("robot", "robot_error", robot="A", message=str(e)[:200], step=status_a.get("step"))
             robot_task, robot_stopped = None, True
     # 로봇 B: OK 버퍼에 보드가 놓이면 10 ~ 13 을 한다
-    if robot_b_task is not None:
+    if robot_b_task is not None and not estop:
         try:
             next(robot_b_task)
         except Exception as e:
@@ -215,7 +273,21 @@ while simulation_app.is_running():
             if not isinstance(e, RuntimeError):
                 traceback.print_exc()
             report["robot_b"].append(dict(kind="stopped", reason=str(e), sim_time=round(line.now, 2)))
+            b_status.update(state="error", error=str(e)[:200])
+            if emit:
+                emit("robot", "robot_error", robot="B", message=str(e)[:200], step=b_status.get("step"))
             robot_b_task, robot_b_stopped = None, True
+    # 두 팔 사이 간격 감시: 가까워지면 둘 다 멈춘다
+    if robot_task is not None and robot_b_task is not None:
+        gap = smt_robot.arms_clearance(stage, arm_a, arm_b)
+        if gap < clearance["min"]:
+            clearance.update(min=gap, sim_time=round(line.now, 2), a=[round(float(v), 3) for v in arm_a.tcp_position()], b=[round(float(v), 3) for v in arm_b.tcp_position()])
+        if gap < smt_robot.ARM_CLEARANCE_MIN:
+            log(f"두 팔이 너무 가깝습니다: {gap * 1000:.0f} mm (기준 {smt_robot.ARM_CLEARANCE_MIN * 1000:.0f} mm). 두 로봇을 멈춥니다. "
+                f"A 도구 끝 {np.round(arm_a.tcp_position(), 3)}, B 도구 끝 {np.round(arm_b.tcp_position(), 3)}, 구역 {dict(zones.owner)}")
+            report["robot_a"].append(dict(kind="stopped", reason="arms too close", gap_mm=round(gap * 1000, 1), sim_time=round(line.now, 2)))
+            robot_task = robot_b_task = None
+            robot_stopped = robot_b_stopped = True
     # --no-robot: 픽업 가능해지면 5 초 동안 유닛이 지지 지그 위에서 움직이지 않는지 본 뒤, 하나씩 제자리로 순간 이동
     if args.no_robot and line.pick_ready():
         if ready_t is None:
@@ -256,7 +328,16 @@ while simulation_app.is_running():
     else:
         b_idle_since = None
     b_done = robot_b_task is None or (b_idle_since is not None and line.now - b_idle_since > 2.0)
-    if args.panels and ((len(line.history) >= args.panels and robot_done and b_done) or robot_stopped or robot_b_stopped) and done_t is None:
+    # 14: 작업이 끝났거나 AMR 자리가 다 차면 반출을 요청한다. 순회에서 돌아온 뒤에 끝난 것으로 본다
+    job_done = bool(args.panels) and len(line.history) >= args.panels and robot_done and b_done
+    if job_done and job_done_t is None:
+        job_done_t = line.now
+    station.step()
+    if depart_enabled and not (robot_stopped or robot_b_stopped):
+        station.auto_depart(job_done and not args.ros)            # --ros: 작업이 끝났는지는 시스템 모니터가 안다 (S12). 자리가 차면 스스로 떠난다
+    amr_done = (not depart_enabled or station.state == "no_driver"
+                or (station.state == "docked" and (not station.new_load() or (job_done_t is not None and line.now - job_done_t > 10.0))))
+    if args.panels and ((job_done and amr_done) or robot_stopped or robot_b_stopped) and done_t is None:
         done_t = line.now
         log(f"패널 {args.panels} 장 처리 끝: 시뮬레이션 {line.now:.1f} 초, 실제 {time.time() - wall0:.0f} 초")
     if done_t is not None and line.now - done_t > 3.0 and (args.quit_when_done or args.report):
@@ -307,8 +388,21 @@ for e in report["robot_b"]:
     log(f"조립체 {e['assembly_id']}: 슬롯 0 / 1 / 2 = {e['boards']['0']} / {e['boards']['1']} / {e['boards']['2']}, AMR {e['amr_slot']} {e['pocket']}, "
         f"끝난 뒤 자리에서 x {final[0]:+.2f} y {final[1]:+.2f} z {final[2]:+.2f} mm")
 report["zones"] = zones.log
+if clearance["min"] < 9.0:
+    report["arm_clearance"] = dict(clearance, min_mm=round(clearance["min"] * 1000, 1))
+    log(f"두 팔 사이 가장 가까웠던 거리: {clearance['min'] * 1000:.0f} mm (시뮬레이션 {clearance.get('sim_time')} 초, A {clearance.get('a')}, B {clearance.get('b')})")
+report["amr_trips"] = station.trips
+if bridge:
+    report["smt_events"] = bridge.sent_events
+    report["smt_contract_problems"] = bridge.problems
+    log(f"ROS 연결: 낸 사건 {len(bridge.sent_events)} 건 ({dict(bridge.seq)}), 약속과 다른 JSON {len(bridge.problems)} 건")
+    bridge.shutdown()
+for trip in station.trips:
+    log(f"AMR 순회 {trip['trip']} ({trip['reason']}): 상태 {trip['state']}, 구역 {trip['zones']}, 들른 곳 {[v['zone'] for v in trip['visited']]}"
+        + (f", 돌아온 자리 오차 {trip['dock_error_mm']} mm" if "dock_error_mm" in trip else ""))
+station.shutdown()
 report["history"] = line.history
 if args.report:
-    Path(args.report).write_text(json.dumps(report, ensure_ascii=False, indent=1, default=str))
+    Path(args.report).write_text(json.dumps(report, ensure_ascii=False, indent=1, default=str), encoding="utf-8")   # 한글이 들어간다 (로캘이 ASCII 여도 써지게)
     log(f"측정값 저장: {args.report}")
 simulation_app.close()

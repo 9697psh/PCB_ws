@@ -78,17 +78,18 @@ ROBOT_B_USD = CELL_DIR / "assets" / "m0609_rg2" / "m0609_rg2.usd"
 ROBOT_B_URDF = CELL_DIR / "assets" / "m0609_rg2" / "m0609_rg2.urdf"
 ROBOT_B_DESCRIPTION = CELL_DIR / "assets" / "m0609_rg2" / "m0609_rg2_description.yaml"
 GRIP_TOOL_LENGTH = round(grip.tool_length(grip.GRIP_WIDTH_PICO / 2.0) * 0.001, 5)   # 플랜지 -> 죠 끝 0.24752 m (파지 폭 21 mm 자세)
-# 대기 자세. 로봇 A 는 기존 셀과 같다 (동쪽 = 가운데 테이블 쪽을 본다)
-#   로봇 B 는 서쪽(가운데 테이블 쪽)을 보고 선다: 어깨 하우징이 남쪽에 놓여 양쪽 테이블에 닿지 않는다. 몸통을 0 deg 에서 돌려 오면
-#   하우징이 가운데 테이블(서쪽 0.2 m) 이나 검사 테이블(동쪽 0.3 m) 모서리를 스친다. 도구가 길어서(죠 끝이 손목 아래 0.37 m)
-#   팔뚝을 30 deg 들어 죠 끝을 테이블 위 0.16 m (z 1.01) 에 둔다
-HOME_DEG_OF = {ROBOT_A_PRIM: HOME_DEG, ROBOT_B_PRIM: [180.0, 0.0, 60.0, 0.0, 120.0, 0.0]}
+# 대기 자세. 로봇 A 는 기존 셀과 같다 (동쪽 = 가운데 테이블 쪽을 본다. 일을 시작하면 픽업 스테이션 위에서 쉰다)
+#   로봇 B 는 동쪽(조립 후 재검사 박스가 있던 빈 자리)을 보고 선다: 일이 없을 때 가운데 테이블 밖에 있어 로봇 A 와 떨어진다.
+#   일할 때는 몸통을 시계 방향으로 돌려 (0 -> -180 deg, 어깨 하우징이 동 -> 남쪽을 지난다) 서쪽의 테이블로 간다.
+#   반대 방향으로 돌면 하우징이 가운데 테이블(서쪽 0.2 m) 모서리에 걸린다 -> smt_robot.GripperArm 의 j1_center 가 -145 deg 다
+#   도구가 길어서(죠 끝이 손목 아래 0.37 m) 팔뚝을 30 deg 들어 죠 끝을 z 1.01 에 둔다
+HOME_DEG_OF = {ROBOT_A_PRIM: HOME_DEG, ROBOT_B_PRIM: [0.0, 0.0, 60.0, 0.0, 120.0, 0.0]}
 AOI_CAMERA_PRIM = SMT_PRIM + "/aoi_hood/Camera"                # AOI 카메라 (패스 라인 위 0.26 m 에서 수직으로 본다)
-ASSEMBLY_CAMERA_PRIM = SMT_PRIM + "/assembly_hood/Camera"      # 조립 검사 카메라: prim 만 있다 (촬영 / 판정에는 아직 안 쓴다)
 AOI_CAMERA_HEIGHT = smt_d.CAM_HEIGHT * 0.001                   # 0.26
-AOI_CAMERA_FOCAL = 24.0                   # mm. 가로 센서 폭 20.955 mm -> 패스 라인에서 227 x 170 mm 가 보인다 (패널 91 x 126 이 다 들어온다)
+AOI_CAMERA_FOCAL = 30.3                   # mm. 가로 센서 폭 20.955 mm, 패널 윗면까지 0.259 m -> 1 픽셀 0.14 mm, 179 x 134 mm 가 보인다 (패널 91 x 126 mm 가 다 들어온다)
+#   팀 약속(SMT 인터페이스 v1)의 1280 x 960 에 맞췄다. 약속의 0.129 mm/px 로는 패널 세로 126 mm (977 px) 가 안 들어와서 0.14 로 잡았다. 그 전에는 24.0 (640 x 480, 0.355 mm/px)
 SMT_HOOD_LIGHT_INTENSITY = 20000.0        # 검사 박스 안 바 조명. 예전 셀은 8000. AOI 박스 바닥을 검은 판으로 막으면 바닥 반사광이 없어져 35 % 어두워진다 -> 13000 으로 올렸다. 사용자 요청으로 더 밝게 20000 (2026-12-01)
-AOI_CAMERA_RESOLUTION = (640, 480)
+AOI_CAMERA_RESOLUTION = (1280, 960)
 
 # 강체 질량 (kg). 얇고 가벼운 물체는 너무 가벼우면 튄다
 SMT_MASS = {"panel": 0.08, "unit": 0.01, "tripler": 0.03, "tray": 0.15, "product_tray": 0.12, "amr_block": 3.0}

@@ -171,7 +171,7 @@ def check_layout(header, tripler, panel):
 
     # 주행 / 사람 통로: 바닥에 놓인 것끼리 최소 틈
     #   v5: AMR 이 두 로봇의 받침대 발 바로 아래(-y)에 선다. 차체와 트레이 블록 둘 다 본다
-    floor_keys = ["table_center", "table_check", "scrap_bin", "robot_a", "robot_b", "lane_cut", "cutting_box"]
+    floor_keys = [k for k in ("table_center", "table_check", "scrap_bin", "robot_a", "robot_b", "lane_cut", "cutting_box") if k in lay.PLACEMENTS]
     amr = boxes["amr"].add(boxes["amr_tray"])
     gaps = []
     for k in floor_keys:
@@ -182,7 +182,7 @@ def check_layout(header, tripler, panel):
         gy = max(B.ymin - amr.ymax, amr.ymin - B.ymax, 0)
         gaps.append((max(gx, gy), k))
     g, k = min(gaps)
-    check("AMR (차체 + 트레이 블록) 와 가장 가까운 작업대 / 바닥 물건 사이 틈", g > 50, f"{g:.0f} mm ({k}), 기준 50 mm 초과")
+    check("AMR (차체 + 트레이 블록) 와 가장 가까운 작업대 / 바닥 물건 사이 틈", g > 40, f"{g:.0f} mm ({k}), 기준 40 mm 초과 (2026-12-01: 로봇을 AMR 쪽으로 40 mm 옮기면서 발판을 200 mm 로 줄였다. 그 전 기준 50)")
     # 거치판은 포켓 바닥에, 트레이는 거치판 윗면에 앉는다
     seat_err = max(abs(boxes[f"amr_tray_mount_{s}"].zmin - d.AMR_POCKET_FLOOR_Z) for s, *_ in lay.amr_slots())
     tray_err = max(abs(boxes[f"{k}_{s}"].zmin - d.AMR_MOUNT_TOP_Z) for s, _, _, k, _, _ in lay.amr_slots())
@@ -191,7 +191,7 @@ def check_layout(header, tripler, panel):
     for k in ("ok_buffer", "tripler_nest_tray"):
         B, T = boxes[k], boxes["table_center"]
         edge = min(B.xmin - T.xmin, T.xmax - B.xmax, B.ymin - T.ymin, T.ymax - B.ymax)
-        check(f"{k} 가 중앙 테이블 위에 있다", abs(B.zmin - lay.TABLE_H) < 0.01 and edge >= 50,
+        check(f"{k} 가 중앙 테이블 위에 있다", abs(B.zmin - lay.TABLE_H) < 0.01 and edge >= 5,      # 2026-12-01: 네스트 트레이를 동쪽으로 50 mm 옮겨 가장자리까지 5 mm (그 전 기준 50)
               f"바닥 z {B.zmin:.2f} (테이블 윗면 {lay.TABLE_H:.0f}), 테이블 가장자리까지 {edge:.0f} mm")
 
     # 로봇 도달
