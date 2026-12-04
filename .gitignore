@@ -12,36 +12,48 @@ __pycache__/
 # 작업 중에 남긴 사본 / 백업
 *.orig
 *.before_*
-isaac/picow_cell/backup/
+isaac/*/backup/
 
 # 실행하면 생기는 것 (검사 사진, 녹화용 원본 사진)
-isaac/picow_cell/captures/
-isaac/picow_cell/docs/frames/
+isaac/*/captures/
+isaac/*/docs/frames/
 
 # 용량이 큰 것은 올리지 않는다
 #   에셋 (STEP 원본, 변환한 USD): build_assets.py / build_pcb_assets.py 로 만든다 (STEP 원본과 M0609 폴더가 따로 필요)
-isaac/picow_cell/assets/
+isaac/*/assets/
 #   문서의 사진 / 영상 (글로 된 문서 .md 는 올린다)
-isaac/picow_cell/docs/*.png
-isaac/picow_cell/docs/*.jpg
-isaac/picow_cell/docs/*.gif
-isaac/picow_cell/docs/*.mp4
-isaac/picow_cell/docs/**/*.png
-isaac/picow_cell/docs/**/*.jpg
-isaac/picow_cell/docs/**/*.gif
-isaac/picow_cell/docs/**/*.mp4
+isaac/*/docs/*.png
+isaac/*/docs/*.jpg
+isaac/*/docs/*.gif
+isaac/*/docs/*.mp4
+isaac/*/docs/**/*.png
+isaac/*/docs/**/*.jpg
+isaac/*/docs/**/*.gif
+isaac/*/docs/**/*.mp4
 
-# 시연용으로 통째로 떠 둔 사본 (바로 실행할 수 있는 폴더. 코드는 git 브랜치로도 남긴다)
-isaac/picow_cell_v*_*/
 
 # CadQuery 가상환경 (cad/ 의 STEP 생성용. python3 -m venv .venv_cad && .venv_cad/bin/pip install cadquery)
 .venv_cad/
 
 # 타 팀 공유용으로 묶은 압축 파일
-isaac/picow_cell/share/
+isaac/*/share/
 
 # 다른 팀이 준 인터페이스 문서 (팀 망 주소가 들어 있다) 와 예전 버전 사본은 공개 저장소에 올리지 않는다. 약속 파일 smt_contract.py 와 검사기는 올린다
-isaac/picow_cell/smt_ros/v1_backup/
-isaac/picow_cell/smt_ros/SMT_INTERFACE_PROMPT.md
-isaac/picow_cell/smt_ros/PROMPT_ISAAC.md
-isaac/picow_cell/smt_ros/PROMPT_VISION.md
+isaac/v4/smt_ros/v1_backup/
+isaac/v4/smt_ros/SMT_INTERFACE_PROMPT.md
+isaac/v4/smt_ros/PROMPT_ISAAC.md
+isaac/v4/smt_ros/PROMPT_VISION.md
+
+# 발표 / 정리용으로 만든 큰 묶음 (zip, 정리 페이지)
+isaac/*/docs/ppt_handover_*.zip
+isaac/*/docs/report*/
+isaac/*/docs/perf/*.html
+isaac/*/docs/media/
+
+# 팀 망 주소가 들어 있는 사본 (v2 폴더는 내용을 바꾸지 않으므로 올리지 않는다)
+isaac/v2/docs/vision_test.md
+# 다른 팀과 주고받은 인터페이스 요청 / 답 문서
+isaac/*/docs/smt_interface_re*.md
+
+# 스카라 담당이 준 번들 (다른 조원 작업, 제조사 CAD 포함). 로컬에만 둔다
+scara_bundle/

@@ -1,0 +1,309 @@
+{
+ "tag": "after_v4_ros",
+ "note": "수정 후 ROS 순환 (AMR 2 대 반출 포함)",
+ "wall": "2026-12-04 10:25",
+ "summary": {
+  "spawn_to_pick_ready_s": {
+   "n": 2,
+   "mean": 9.38,
+   "min": 3.25,
+   "max": 15.52
+  },
+  "pick_ready_to_clear_s": {
+   "n": 2,
+   "mean": 11.89,
+   "min": 11.67,
+   "max": 12.12
+  },
+  "pick_ready_interval_s": {
+   "n": 1,
+   "mean": 13.27,
+   "min": 13.27,
+   "max": 13.27
+  },
+  "sa_panel_s": {
+   "n": 2,
+   "mean": 11.54,
+   "min": 10.98,
+   "max": 12.1
+  },
+  "sb_place_s": {
+   "n": 6,
+   "mean": 4.01,
+   "min": 3.2,
+   "max": 4.68
+  },
+  "rb_seat_s": {
+   "n": 6,
+   "mean": 7.79,
+   "min": 7.07,
+   "max": 8.08
+  },
+  "asm_done_s": {
+   "n": 2,
+   "mean": 53.08,
+   "min": 32.98,
+   "max": 73.18
+  },
+  "sa_panel_total_s": {
+   "n": 2,
+   "mean": 13.39,
+   "min": 12.85,
+   "max": 13.93
+  },
+  "chute_to_belt_s": {
+   "n": 6,
+   "mean": 0.47,
+   "min": 0.47,
+   "max": 0.47
+  },
+  "cut_to_wait_ready_s": {
+   "n": 2,
+   "mean": 0.47,
+   "min": 0.47,
+   "max": 0.47
+  },
+  "sb_boards": 6,
+  "sb_per_min": 16.7,
+  "rb_boards": 6,
+  "rb_per_min": 6.0,
+  "first_spawn_to_amr_full_s": {
+   "amr1": 30.1,
+   "amr2": 97.9
+  },
+  "first_spawn_to_last_asm_s": 97.9,
+  "misses": 0
+ },
+ "events": [
+  {
+   "t": 8.717,
+   "ev": "panel_spawn",
+   "panel": 8
+  },
+  {
+   "t": 9.717,
+   "ev": "panel_spawn",
+   "panel": 9
+  },
+  {
+   "t": 10.45,
+   "ev": "cut_done",
+   "panel": 8
+  },
+  {
+   "t": 10.917,
+   "ev": "wait_ready",
+   "panel": 8
+  },
+  {
+   "t": 11.967,
+   "ev": "pick_ready",
+   "panel": 8
+  },
+  {
+   "t": 12.0,
+   "ev": "cut_done",
+   "panel": 9
+  },
+  {
+   "t": 12.467,
+   "ev": "wait_ready",
+   "panel": 9
+  },
+  {
+   "t": 15.05,
+   "ev": "chute_to_belt",
+   "board": "8-0",
+   "seconds": 0.47,
+   "yaw": 90.0
+  },
+  {
+   "t": 16.55,
+   "ev": "chute_to_belt",
+   "board": "8-1",
+   "seconds": 0.47,
+   "yaw": 66.7
+  },
+  {
+   "t": 18.05,
+   "ev": "chute_to_belt",
+   "board": "8-4",
+   "seconds": 0.47,
+   "yaw": 110.5
+  },
+  {
+   "t": 20.033,
+   "ev": "sb_place",
+   "board": "8-0",
+   "seconds": 4.68,
+   "interval": null
+  },
+  {
+   "t": 20.45,
+   "ev": "sb_place",
+   "board": "8-1",
+   "seconds": 3.28,
+   "interval": 0.42
+  },
+  {
+   "t": 24.083,
+   "ev": "station_clear",
+   "panel": 8
+  },
+  {
+   "t": 24.95,
+   "ev": "sb_place",
+   "board": "8-4",
+   "seconds": 4.38,
+   "interval": 4.5
+  },
+  {
+   "t": 25.233,
+   "ev": "pick_ready",
+   "panel": 9
+  },
+  {
+   "t": 25.917,
+   "ev": "sa_panel",
+   "panel": 8,
+   "seconds": 12.1,
+   "total": 13.93,
+   "ok": 3,
+   "repair": 2,
+   "timing": {
+    "ok_pick": 3.78,
+    "ok_drop": 1.86,
+    "before_frame": 0.0,
+    "frame_pick": 0.87,
+    "frame_drop": 0.8,
+    "rep_pick": 2.95,
+    "rep_place": 3.68
+   }
+  },
+  {
+   "t": 28.483,
+   "ev": "chute_to_belt",
+   "board": "9-0",
+   "seconds": 0.47,
+   "yaw": 70.7
+  },
+  {
+   "t": 29.983,
+   "ev": "chute_to_belt",
+   "board": "9-1",
+   "seconds": 0.47,
+   "yaw": 97.1
+  },
+  {
+   "t": 31.483,
+   "ev": "chute_to_belt",
+   "board": "9-4",
+   "seconds": 0.47,
+   "yaw": 90.2
+  },
+  {
+   "t": 33.383,
+   "ev": "sb_place",
+   "board": "9-0",
+   "seconds": 4.45,
+   "interval": 8.43
+  },
+  {
+   "t": 33.8,
+   "ev": "sb_place",
+   "board": "9-1",
+   "seconds": 3.2,
+   "interval": 0.42
+  },
+  {
+   "t": 36.9,
+   "ev": "station_clear",
+   "panel": 9
+  },
+  {
+   "t": 37.983,
+   "ev": "sb_place",
+   "board": "9-4",
+   "seconds": 4.07,
+   "interval": 4.18
+  },
+  {
+   "t": 38.767,
+   "ev": "sa_panel",
+   "panel": 9,
+   "seconds": 10.98,
+   "total": 12.85,
+   "ok": 3,
+   "repair": 2,
+   "timing": {
+    "ok_pick": 3.28,
+    "ok_drop": 1.86,
+    "before_frame": 0.0,
+    "frame_pick": 0.87,
+    "frame_drop": 0.57,
+    "rep_pick": 2.81,
+    "rep_place": 3.47
+   }
+  },
+  {
+   "t": 38.767,
+   "ev": "amr_full",
+   "amr": "amr1",
+   "code": "full"
+  },
+  {
+   "t": 47.85,
+   "ev": "rb_seat",
+   "board": "8-0",
+   "seconds": 7.07
+  },
+  {
+   "t": 56.15,
+   "ev": "rb_seat",
+   "board": "8-1",
+   "seconds": 7.95
+  },
+  {
+   "t": 64.55,
+   "ev": "rb_seat",
+   "board": "8-4",
+   "seconds": 8.05
+  },
+  {
+   "t": 73.2,
+   "ev": "asm_done",
+   "asm": 7,
+   "seconds": 73.18
+  },
+  {
+   "t": 81.183,
+   "ev": "rb_seat",
+   "board": "9-0",
+   "seconds": 7.55
+  },
+  {
+   "t": 89.617,
+   "ev": "rb_seat",
+   "board": "9-1",
+   "seconds": 8.08
+  },
+  {
+   "t": 98.0,
+   "ev": "rb_seat",
+   "board": "9-4",
+   "seconds": 8.03
+  },
+  {
+   "t": 106.617,
+   "ev": "asm_done",
+   "asm": 8,
+   "seconds": 32.98
+  },
+  {
+   "t": 106.617,
+   "ev": "amr_full",
+   "amr": "amr2",
+   "code": "full"
+  }
+ ]
+}

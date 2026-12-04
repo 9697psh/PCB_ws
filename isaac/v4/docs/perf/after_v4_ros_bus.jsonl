@@ -1,0 +1,33 @@
+{"t": 11.983, "sender": "scara_a", "kind": "panel_seen", "panel_id": 8, "src": "카메라", "x": -8.4703, "y": 6.4155, "yaw_deg": 0.0, "err_mm": 0.58, "err_deg": 0.0, "size_mm": [91.8, 125.6]}
+{"t": 14.583, "sender": "scara_a", "kind": "ok_drop", "board_id": "8-0", "x": -8.382, "y": 6.392, "yaw_deg": 90.0, "panel_id": 8}
+{"t": 15.117, "sender": "conveyor_cam", "kind": "track_new", "track": 0, "s": -10.0807, "y": 6.3915, "yaw_deg": 90.0, "encoder": 1.814}
+{"t": 16.083, "sender": "scara_a", "kind": "ok_drop", "board_id": "8-1", "x": -8.382, "y": 6.3958, "yaw_deg": 66.4, "panel_id": 8}
+{"t": 16.683, "sender": "conveyor_cam", "kind": "track_new", "track": 1, "s": -10.2612, "y": 6.396, "yaw_deg": 65.2, "encoder": 2.002}
+{"t": 17.167, "sender": "scara_b", "kind": "sb_pick", "pick_kind": "single", "modules": ["a"], "boards": ["8-0"], "tracks": [0]}
+{"t": 17.583, "sender": "scara_a", "kind": "ok_drop", "board_id": "8-4", "x": -8.382, "y": 6.4322, "yaw_deg": 111.4, "panel_id": 8}
+{"t": 17.85, "sender": "conveyor_cam", "kind": "track_new", "track": 2, "s": -10.2487, "y": 6.3889, "yaw_deg": -125.5, "encoder": 2.142}
+{"t": 18.183, "sender": "conveyor_cam", "kind": "track_new", "track": 3, "s": -10.4441, "y": 6.4314, "yaw_deg": 97.7, "encoder": 2.182}
+{"t": 18.667, "sender": "scara_b", "kind": "sb_pick", "pick_kind": "single", "modules": ["b"], "boards": ["8-1"], "tracks": [1]}
+{"t": 20.033, "sender": "scara_b", "kind": "sb_place", "board_id": "8-0", "module": "a", "pocket": "pocket_0_0", "tray": "ok_buffer", "ok": true}
+{"t": 20.45, "sender": "scara_b", "kind": "sb_place", "board_id": "8-1", "module": "b", "pocket": "pocket_0_1", "tray": "ok_buffer", "ok": true}
+{"t": 22.367, "sender": "scara_b", "kind": "sb_pick", "pick_kind": "single", "modules": ["b"], "boards": ["8-4"], "tracks": [3]}
+{"t": 24.95, "sender": "scara_b", "kind": "sb_place", "board_id": "8-4", "module": "b", "pocket": "pocket_0_2", "tray": "ok_buffer", "ok": true}
+{"t": 25.917, "sender": "scara_a", "kind": "panel_seen", "panel_id": 9, "src": "카메라", "x": -8.4705, "y": 6.4153, "yaw_deg": 0.0, "err_mm": 0.59, "err_deg": 0.0, "size_mm": [91.2, 125.1]}
+{"t": 28.017, "sender": "scara_a", "kind": "ok_drop", "board_id": "9-0", "x": -8.382, "y": 6.3916, "yaw_deg": 71.5, "panel_id": 9}
+{"t": 28.517, "sender": "conveyor_cam", "kind": "track_new", "track": 4, "s": -11.6933, "y": 6.3911, "yaw_deg": 72.6, "encoder": 3.422}
+{"t": 29.517, "sender": "scara_a", "kind": "ok_drop", "board_id": "9-1", "x": -8.382, "y": 6.3986, "yaw_deg": 96.1, "panel_id": 9}
+{"t": 30.017, "sender": "conveyor_cam", "kind": "track_new", "track": 5, "s": -11.8738, "y": 6.3992, "yaw_deg": 95.2, "encoder": 3.602}
+{"t": 30.6, "sender": "scara_b", "kind": "sb_pick", "pick_kind": "single", "modules": ["a"], "boards": ["9-0"], "tracks": [4]}
+{"t": 31.017, "sender": "scara_a", "kind": "ok_drop", "board_id": "9-4", "x": -8.382, "y": 6.434, "yaw_deg": 90.6, "panel_id": 9}
+{"t": 31.517, "sender": "conveyor_cam", "kind": "track_new", "track": 6, "s": -12.0533, "y": 6.4343, "yaw_deg": 90.0, "encoder": 3.782}
+{"t": 32.1, "sender": "scara_b", "kind": "sb_pick", "pick_kind": "single", "modules": ["b"], "boards": ["9-1"], "tracks": [5]}
+{"t": 33.383, "sender": "scara_b", "kind": "sb_place", "board_id": "9-0", "module": "a", "pocket": "pocket_1_0", "tray": "ok_buffer", "ok": true}
+{"t": 33.8, "sender": "scara_b", "kind": "sb_place", "board_id": "9-1", "module": "b", "pocket": "pocket_1_1", "tray": "ok_buffer", "ok": true}
+{"t": 35.55, "sender": "scara_b", "kind": "sb_pick", "pick_kind": "single", "modules": ["b"], "boards": ["9-4"], "tracks": [6]}
+{"t": 37.983, "sender": "scara_b", "kind": "sb_place", "board_id": "9-4", "module": "b", "pocket": "pocket_1_2", "tray": "ok_buffer", "ok": true}
+{"t": 38.317, "sender": "tray_lane", "kind": "tray_full", "tray": "ok_buffer", "to": "pick"}
+{"t": 40.167, "sender": "tray_lane", "kind": "tray_ready", "tray": "Tray_01", "spot": "fill"}
+{"t": 64.9, "sender": "robot_b", "kind": "asm_done", "assembly": 7, "boards": ["8-4", "8-1", "8-0"]}
+{"t": 73.2, "sender": "robot_b", "kind": "asm_placed", "assembly": 7, "amr_slot": "r1c3", "pocket": "pocket_0", "ok": true}
+{"t": 98.35, "sender": "robot_b", "kind": "asm_done", "assembly": 8, "boards": ["9-4", "9-1", "9-0"]}
+{"t": 106.617, "sender": "robot_b", "kind": "asm_placed", "assembly": 8, "amr_slot": "r1c3", "pocket": "pocket_1", "ok": true}

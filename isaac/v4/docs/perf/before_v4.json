@@ -1,0 +1,184 @@
+{
+ "tag": "before_v4",
+ "note": "수정 전 (2026-12-04 새벽 기준 코드)",
+ "wall": "2026-12-04 07:47",
+ "summary": {
+  "spawn_to_pick_ready_s": {
+   "n": 2,
+   "mean": 17.85,
+   "min": 5.68,
+   "max": 30.02
+  },
+  "pick_ready_to_clear_s": {
+   "n": 2,
+   "mean": 22.09,
+   "min": 21.9,
+   "max": 22.28
+  },
+  "pick_ready_interval_s": {
+   "n": 1,
+   "mean": 26.33,
+   "min": 26.33,
+   "max": 26.33
+  },
+  "sa_panel_s": {
+   "n": 2,
+   "mean": 22.07,
+   "min": 21.88,
+   "max": 22.27
+  },
+  "sb_place_s": {
+   "n": 6,
+   "mean": 5.29,
+   "min": 5.1,
+   "max": 5.58
+  },
+  "rb_seat_s": {
+   "n": 6,
+   "mean": 10.94,
+   "min": 9.37,
+   "max": 11.35
+  },
+  "asm_done_s": {
+   "n": 2,
+   "mean": 34.98,
+   "min": 34.0,
+   "max": 35.95
+  },
+  "sb_boards": 6,
+  "sb_per_min": 8.1,
+  "rb_boards": 6,
+  "rb_per_min": 5.0,
+  "first_spawn_to_amr_full_s": {},
+  "first_spawn_to_last_asm_s": 146.6,
+  "misses": 0
+ },
+ "events": [
+  {
+   "t": 0.017,
+   "ev": "panel_spawn",
+   "panel": 8
+  },
+  {
+   "t": 2.017,
+   "ev": "panel_spawn",
+   "panel": 9
+  },
+  {
+   "t": 5.7,
+   "ev": "pick_ready",
+   "panel": 8
+  },
+  {
+   "t": 27.6,
+   "ev": "station_clear",
+   "panel": 8
+  },
+  {
+   "t": 27.6,
+   "ev": "sa_panel",
+   "panel": 8,
+   "seconds": 21.88
+  },
+  {
+   "t": 32.033,
+   "ev": "pick_ready",
+   "panel": 9
+  },
+  {
+   "t": 37.033,
+   "ev": "sb_place",
+   "board": "8-4",
+   "seconds": 5.1
+  },
+  {
+   "t": 42.567,
+   "ev": "sb_place",
+   "board": "8-1",
+   "seconds": 5.53
+  },
+  {
+   "t": 48.15,
+   "ev": "sb_place",
+   "board": "8-0",
+   "seconds": 5.58
+  },
+  {
+   "t": 54.317,
+   "ev": "station_clear",
+   "panel": 9
+  },
+  {
+   "t": 54.317,
+   "ev": "sa_panel",
+   "panel": 9,
+   "seconds": 22.27
+  },
+  {
+   "t": 63.817,
+   "ev": "sb_place",
+   "board": "9-4",
+   "seconds": 5.17
+  },
+  {
+   "t": 68.933,
+   "ev": "sb_place",
+   "board": "9-1",
+   "seconds": 5.12
+  },
+  {
+   "t": 74.183,
+   "ev": "sb_place",
+   "board": "9-0",
+   "seconds": 5.25
+  },
+  {
+   "t": 86.05,
+   "ev": "rb_seat",
+   "board": "8-4",
+   "seconds": 9.37
+  },
+  {
+   "t": 97.95,
+   "ev": "rb_seat",
+   "board": "8-1",
+   "seconds": 11.18
+  },
+  {
+   "t": 109.967,
+   "ev": "rb_seat",
+   "board": "8-0",
+   "seconds": 11.28
+  },
+  {
+   "t": 110.683,
+   "ev": "asm_done",
+   "asm": 7,
+   "seconds": 34.0
+  },
+  {
+   "t": 121.8,
+   "ev": "rb_seat",
+   "board": "9-4",
+   "seconds": 11.12
+  },
+  {
+   "t": 133.833,
+   "ev": "rb_seat",
+   "board": "9-1",
+   "seconds": 11.32
+  },
+  {
+   "t": 145.917,
+   "ev": "rb_seat",
+   "board": "9-0",
+   "seconds": 11.35
+  },
+  {
+   "t": 146.633,
+   "ev": "asm_done",
+   "asm": 8,
+   "seconds": 35.95
+  }
+ ]
+}
