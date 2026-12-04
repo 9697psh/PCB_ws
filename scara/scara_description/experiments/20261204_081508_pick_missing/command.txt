@@ -1,0 +1,1 @@
+tools/test_gripper_pick.py --missing-rp2040 --image --gif

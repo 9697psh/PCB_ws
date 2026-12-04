@@ -1,0 +1,54 @@
+{
+  "note": "모든 질량·관성은 근사 (부품별 부피 x 밀도, 겹친 부피 중복). 컵·버퍼 치수는 Schmalz 계열 모양을 본뜬 근사이며 실제 품번 치수는 카탈로그로 확인할 것",
+  "source": "STEP: /home/rokey/scara_description/cad/gripper.step",
+  "frame": "shaft (원점 = 샤프트 아랫면 중심, +z 위). 그리퍼 x = 컵 B -> 컵 A 방향 = 보드 +y(USB 쪽)",
+  "cup_pitch_mm": 13.85,
+  "step_height_mm": 0.75,
+  "cups": {
+    "a": {
+      "x_mm": 6.925,
+      "y_mm": -0.0,
+      "diameter_mm": 4.997,
+      "surface": "RP2040",
+      "lip_z_mm": -48.0,
+      "bellows_top_z_mm": -43.0
+    },
+    "b": {
+      "x_mm": -6.925,
+      "y_mm": -0.0,
+      "diameter_mm": 7.995,
+      "surface": "RF shield",
+      "lip_z_mm": -47.25,
+      "bellows_top_z_mm": -40.0
+    }
+  },
+  "tcp_in_shaft_m": [
+    0.0,
+    0.0,
+    -0.048
+  ],
+  "tool_length_mm": 48.0,
+  "compliance_stroke_mm": 6.0,
+  "mass_kg": 0.0649,
+  "com_in_shaft_m": [
+    1e-05,
+    0.00084,
+    -0.01209
+  ],
+  "inertia_at_com_kgm2": {
+    "ixx": 1.7915953319525538e-05,
+    "iyy": 1.823552146351489e-05,
+    "izz": 5.006586108048603e-06,
+    "ixy": 7.819136310529843e-10,
+    "ixz": 2.4817838156907128e-08,
+    "iyz": 1.1205247687174576e-06
+  },
+  "board_to_tcp": {
+    "tcp_xy_in_board_mm": [
+      0.0,
+      -5.375
+    ],
+    "tcp_z_above_board_center_mm": 1.43,
+    "gripper_x_equals": "board +y"
+  }
+}

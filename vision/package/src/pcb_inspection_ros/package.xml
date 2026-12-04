@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypelocation="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>pcb_inspection_ros</name>
+  <version>0.1.0</version>
+  <description>비전 PC 판정 노드: /inspection/snapshot (pcb_interfaces/PcbImage) → PatchCore → YOLO → /vision/result (pcb_interfaces/PcbResult)</description>
+  <maintainer email="rokey@todo.todo">rokey</maintainer>
+  <license>Apache-2.0</license>
+
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <depend>pcb_interfaces</depend>
+  <exec_depend>sensor_msgs</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

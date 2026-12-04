@@ -1,5 +1,15 @@
 # pcb_ws: Pico W PCB 검사 셀 프로젝트
 
+## scara-vision 브랜치: SCARA 셀과 비전 파트
+
+이 브랜치에는 main 의 Isaac 셀에 더해 두 폴더가 있습니다.
+
+- [scara/](scara/README.md): Epson GX4 SCARA 컨베이어 트래킹 셀과 흡착 그리퍼 (Isaac Sim 5.1, ROS 2 Jazzy)
+- [vision/](vision/README.md): Pico W PCB 불량 검출 비전 (YOLO-seg + 깊이 융합 판정, ROS 2 패키지)
+
+두 폴더 모두 colcon 빌드 대상이 아닙니다 (`COLCON_IGNORE`). 모델 가중치, 데이터셋, 시험 로그처럼 큰 파일은 빠져 있습니다 (각 README 참고).
+
+
 ```
 ~/pcb_ws/
 ├── src/

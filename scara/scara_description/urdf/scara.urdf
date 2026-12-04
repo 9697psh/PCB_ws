@@ -1,0 +1,87 @@
+<?xml version="1.0"?>
+<robot name="gx4_scara">
+  <link name="world"/>
+  <!-- 월드 고정 -->
+  <joint name="world_fixed" type="fixed">
+    <parent link="world"/><child link="base_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- 베이스 링크 -->
+    <link name="base_link">
+    <visual><origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="file:///home/rokey/scara_description/meshes/base_link.stl"/></geometry></visual>
+    <collision><origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="file:///home/rokey/scara_description/meshes/base_link.stl"/></geometry></collision>
+    <inertial><origin xyz="0.0565 0 0.1055" rpy="0 0 0"/><mass value="9.102"/>
+      <inertia ixx="7.82e-2" ixy="0" ixz="-5.87e-3" iyy="1.071e-1" iyz="0" izz="4.34e-2"/></inertial>
+  </link>
+
+  <!-- 조인트1과 링크1 -->
+   <joint name="joint1" type="revolute">
+    <parent link="base_link"/><child link="link1"/>
+    <origin xyz="0 0 0.128" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-2.88" upper="2.88" effort="100" velocity="3.0"/>
+  </joint>
+  <link name="link1">
+    <visual><origin xyz="0 0 -0.128" rpy="0 0 0"/>
+      <geometry><mesh filename="file:///home/rokey/scara_description/meshes/link1.stl"/></geometry></visual>
+    <visual><origin xyz="0 0 -0.128" rpy="0 0 0"/>
+      <geometry><mesh filename="file:///home/rokey/scara_description/meshes/link1_conduit.stl"/></geometry></visual>
+    <collision><origin xyz="0 0 -0.128" rpy="0 0 0"/>
+      <geometry><mesh filename="file:///home/rokey/scara_description/meshes/link1.stl"/></geometry></collision>
+    <inertial><origin xyz="-0.0832 0 0.0364" rpy="0 0 0"/><mass value="1.672"/>
+      <inertia ixx="1.47e-3" ixy="0" ixz="-2.64e-4" iyy="1.191e-2" iyz="0" izz="1.311e-2"/></inertial>
+  </link>
+
+  <!-- 조인트2와 링크2 -->
+    <joint name="joint2" type="revolute">
+    <parent link="link1"/><child link="link2"/>
+    <origin xyz="-0.22 0 0.038" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-2.46" upper="2.46" effort="60" velocity="3.0"/>
+  </joint>
+  <link name="link2">
+    <visual><origin xyz="0.22 0 -0.166" rpy="0 0 0"/>
+      <geometry><mesh filename="file:///home/rokey/scara_description/meshes/link2.stl"/></geometry></visual>
+    <collision><origin xyz="0.22 0 -0.166" rpy="0 0 0"/>
+      <geometry><mesh filename="file:///home/rokey/scara_description/meshes/link2.stl"/></geometry></collision>
+    <inertial><origin xyz="-0.0500 0 0.1174" rpy="0 0 0"/><mass value="10.864"/>
+      <inertia ixx="4.83e-2" ixy="0" ixz="-1.70e-3" iyy="7.03e-2" iyz="0" izz="4.18e-2"/></inertial>
+  </link>
+
+  <!-- 조인트3(직선)과 빈 링크 shaft_lin -->
+    <joint name="joint3" type="prismatic">
+    <parent link="link2"/><child link="shaft_lin"/>
+    <origin xyz="-0.13 0 -0.042" rpy="0 0 0"/>
+    <axis xyz="0 0 -1"/>
+    <limit lower="0" upper="0.150" effort="200" velocity="0.5"/>
+  </joint>
+  <link name="shaft_lin">
+    <inertial><origin xyz="0 0 0" rpy="0 0 0"/><mass value="0.01"/>
+      <inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial>
+  </link>
+
+  <!-- 조인트4와 샤프트 -->
+   <joint name="joint4" type="revolute">
+    <parent link="shaft_lin"/><child link="shaft"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-6.28" upper="6.28" effort="10" velocity="6.0"/>
+  </joint>
+  <link name="shaft">
+    <visual><origin xyz="0.35 0 -0.124" rpy="0 0 0"/>
+      <geometry><mesh filename="file:///home/rokey/scara_description/meshes/shaft.stl"/></geometry></visual>
+    <collision><origin xyz="0.35 0 -0.124" rpy="0 0 0"/>
+      <geometry><mesh filename="file:///home/rokey/scara_description/meshes/shaft.stl"/></geometry></collision>
+    <inertial><origin xyz="0 0 0.1684" rpy="0 0 0"/><mass value="0.339"/>
+      <inertia ixx="3.97e-3" ixy="0" ixz="0" iyy="3.97e-3" iyz="0" izz="2.29e-5"/></inertial>
+  </link>
+
+  <joint name="tcp_fixed" type="fixed">
+    <parent link="shaft"/><child link="tcp"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+  <link name="tcp"/>
+</robot>

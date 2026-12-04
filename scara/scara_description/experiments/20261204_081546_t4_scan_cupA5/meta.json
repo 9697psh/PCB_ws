@@ -1,0 +1,15 @@
+{
+  "limit_mode": "total",
+  "board_mass": 0.01,
+  "n_ring": 4,
+  "ring_ratio": 0.8,
+  "board_variant": "normal",
+  "dp": [
+    40.0,
+    50.0,
+    60.0
+  ],
+  "motions": [
+    "move:0.15"
+  ]
+}

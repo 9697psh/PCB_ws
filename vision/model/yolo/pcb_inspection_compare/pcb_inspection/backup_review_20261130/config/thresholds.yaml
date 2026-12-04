@@ -1,0 +1,201 @@
+# ============================================================
+# TODO: 실제 실험 후 수정할 항목
+# 1. IPC 제품 등급 확인
+# 2. 불량별 허용 수치 검증
+# 3. 부품별 중요도 및 가중치 검증
+# 4. Depth 측정 오차 및 신뢰도 확인
+# 5. 수리 가능 / 불가능 판정 조건 검증
+# 6. 실제 데이터 검증 후 validated 값을 true로 변경
+#
+# 주의:
+# 아래 수치는 IPC 공식 허용 수치가 아닌
+# 프로젝트 자체 초기 실험 기준이다.
+# ============================================================
+
+pcb_type: pico_w
+version: "1.0"
+validated: false
+
+# ============================================================
+# 1. 참고 산업표준
+# ============================================================
+
+standards:
+  acceptability: "IPC-A-610J"
+  repair: "IPC-7711/7721D"
+  product_class: null
+  official_compliance: false
+
+# ============================================================
+# 2. 불량 심각도 측정 기준
+# ============================================================
+# x_ok: 심각도 0점 기준
+# x_ng: 심각도 100점 기준
+# 두 값 사이에서는 선형적으로 점수를 계산한다.
+
+measurements:
+
+  displacement_mm:
+    x_ok: 0.10
+    x_ng: 0.50
+
+  rotation_deg:
+    x_ok: 1.0
+    x_ng: 5.0
+
+  height_change_mm:
+    x_ok: 0.05
+    x_ng: 0.50
+
+  tilt_deg:
+    x_ok: 0.5
+    x_ng: 5.0
+
+  bow_length_pct:
+    x_ok: 0.30
+    x_ng: 0.75
+
+  bow_width_pct:
+    x_ok: 0.30
+    x_ng: 0.75
+
+  twist_pct:
+    x_ok: 0.30
+    x_ng: 0.75
+
+  damage_ratio_pct:
+    x_ok: 0.10
+    x_ng: 2.0
+
+  crack_length_mm:
+    x_ok: 0.50
+    x_ng: 3.0
+
+  projected_area_change_pct:
+    x_ok: null
+    x_ng: null
+
+# ============================================================
+# 3. 부품별 중요도
+# ============================================================
+
+component_importance:
+  rp2040: 100
+  wireless_shield: 100
+  flash: 100
+  crystal: 100
+  usb: 100
+  regulator: 100
+  ic_small: 80
+  button: 60
+  led: 60
+  passive: 30
+  default: 50
+
+# ============================================================
+# 4. 불량 범주별 점수 계산
+# ============================================================
+
+scoring:
+  min_score: 0
+  max_score: 100
+
+  missing:
+    method: weighted_sum
+    confirmed_missing_is_defect: true
+
+  misaligned:
+    method: max
+
+  broken:
+    method: weighted_mean
+    weights:
+      damage_ratio_pct: 0.5
+      crack_length_mm: 0.3
+      projected_area_change_pct: 0.2
+
+  anomaly:
+    method: threshold_comparison
+    unexplained_anomaly_requires_review: true
+
+# ============================================================
+# 5. 불량 심각도 등급
+# ============================================================
+
+grading:
+  acceptable:
+    min_inclusive: 0
+    max_exclusive: 20
+
+  process_indicator:
+    min_inclusive: 20
+    max_exclusive: 40
+
+  defect:
+    min_inclusive: 40
+    max_inclusive: 100
+
+  aggregation: worst_grade
+
+# ============================================================
+# 6. 수리 가능 여부 판정
+# ============================================================
+
+repairability:
+
+  repairable_candidates:
+    - missing
+    - position_offset
+    - rotation
+    - component_lift
+    - component_tilt
+    - component_damage
+
+  required_verification:
+    component_replaceable: true
+    repair_accessible: true
+    pad_damage: false
+    circuit_damage: false
+    board_damage: false
+
+  non_repairable:
+    confirmed_board_through_crack: true
+    confirmed_board_material_loss: true
+    confirmed_critical_pad_damage: true
+    confirmed_circuit_damage: true
+
+    # 프로젝트 자체 폐기 기준 후보
+    # 실제 검증 전에는 자동 적용하지 않는다.
+    bow_length_pct_min: 0.75
+    bow_width_pct_min: 0.75
+    twist_pct_min: 1.50
+    missing_component_count_min: 4
+
+    enable_numeric_scrap_rules: false
+
+# ============================================================
+# 7. 재검사 조건
+# ============================================================
+
+recheck:
+  min_detection_confidence: 0.40
+  min_depth_coverage: 0.70
+
+  unvalidated_thresholds: true
+  alignment_failed: true
+  orientation_uncertain: true
+  depth_missing: true
+  missing_not_confirmed: true
+  required_measurement_unavailable: true
+  unknown_anomaly: true
+  repairability_unknown: true
+
+# ============================================================
+# 8. 최종 내부 판정 코드
+# ============================================================
+
+final_codes:
+  normal: 0
+  repairable: 1
+  non_repairable: 2
+  recheck: 3

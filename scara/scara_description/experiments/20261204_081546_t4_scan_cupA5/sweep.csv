@@ -1,0 +1,7 @@
+config,motion,outcome,fail_phase,max_slip_mm,max_yaw_slip_deg,place_err_mm,place_yaw_err_deg,peak_acc_g,lip_gap_mm,cup_status,req_coax_peak_N,req_shear_peak_N,req_torque_peak_mNm,dp_kpa,seal_ok,n_cups,cup_a_coax_N,cup_a_shear_N,gap_before_release_mm,cup_b_coax_N,cup_b_shear_N
+rp2040_only,move:0.15,drop_move,move,189.1197,268.6747,,,4.36,0.3,a:Closed,0.1273,0.2782,0.5118,60.0,True,1,0.754,0.377,,,
+rp2040_only,move:0.15,drop_move,move,292.2314,47.9283,,,4.36,0.3,a:Closed,0.1273,0.2472,0.1315,50.0,True,1,0.6283,0.3142,,,
+rp2040_only,move:0.15,drop_move,move,330.5039,37.3939,,,4.36,0.3,a:Closed,0.1273,0.1629,0.1279,40.0,True,1,0.5027,0.2513,,,
+two_cup,move:0.15,success,,0.0045,0.0072,0.0001,0.0004,4.36,0.3,a:Closed b:Closed,0.1273,0.283,0.2477,60.0,True,2,0.754,0.377,0.3,1.9302,0.9651
+two_cup,move:0.15,success,,0.0045,0.0072,0.0001,0.0004,4.36,0.3,a:Closed b:Closed,0.1273,0.283,0.2477,50.0,True,2,0.6283,0.3142,0.3,1.6085,0.8042
+two_cup,move:0.15,slip,,1.9064,2.3227,35.7641,17.6165,4.36,0.3,a:Closed b:Closed,0.1273,0.2828,0.2748,40.0,True,2,0.5027,0.2513,0.005,1.2868,0.6434

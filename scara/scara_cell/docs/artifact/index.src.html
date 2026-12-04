@@ -1,0 +1,379 @@
+<title>SCARA 컨베이어 트래킹 원리</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* 레이아웃: 한 줄 본문(약 44em) + 그림은 더 넓게. 공정 순서대로 번호 매긴 절. 신호 주황 = 로봇/TCP, 기판 초록 = PCB/기준 */
+:root {
+  --bg: #f3f5f6; --panel: #ffffff; --fg: #172026; --muted: #56656e; --line: #d3dbdf;
+  --accent: #cf4f25; --pcb: #23845d; --band: #e9eef0; --band2: #f7f9fa; --code: #eef2f4;
+  --f-display: "IBM Plex Sans KR", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --f-body: "IBM Plex Sans KR", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1417; --panel: #161d21; --fg: #e2e8eb; --muted: #94a3ab; --line: #2a353b;
+  --accent: #ff7d4f; --pcb: #5cc79b; --band: #1b2429; --band2: #141b1f; --code: #1c252a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1417; --panel: #161d21; --fg: #e2e8eb; --muted: #94a3ab; --line: #2a353b;
+  --accent: #ff7d4f; --pcb: #5cc79b; --band: #1b2429; --band2: #141b1f; --code: #1c252a; color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.72 var(--f-body); word-break: keep-all; overflow-wrap: anywhere; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 40px 80px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.prose { max-width: 44em; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; line-height: 1.3; margin: 0; }
+h1 { font-size: clamp(1.9rem, 4.2vw, 2.7rem); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.55rem; font-weight: 700; display: flex; gap: 0.6rem; align-items: baseline; }
+h2 .no { font-family: var(--f-mono); font-size: 0.95rem; color: var(--accent); font-weight: 500; }
+h3 { font-size: 1.08rem; font-weight: 600; margin-top: 1.6rem; }
+p { margin: 0.7rem 0; }
+.eyebrow { font-family: var(--f-mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { font-size: 1.12rem; color: var(--muted); max-width: 40em; margin-top: 1rem; }
+section { margin-top: 4rem; display: grid; gap: 1rem; }
+code, .mono { font-family: var(--f-mono); font-size: 0.88em; }
+code { background: var(--code); padding: 0.08em 0.35em; border-radius: 4px; }
+.loc { font-family: var(--f-mono); font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+.formula { font-family: var(--f-mono); background: var(--code); border-left: 3px solid var(--pcb); padding: 0.7rem 1rem; border-radius: 0 6px 6px 0; overflow-x: auto; white-space: pre; font-size: 0.9rem; line-height: 1.6; }
+figure { margin: 0.6rem 0 0; display: grid; gap: 0.55rem; min-width: 0; }
+figcaption { font-size: 0.88rem; color: var(--muted); max-width: 52em; }
+figure img { display: block; width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line); }
+.scroll { overflow-x: auto; }
+.scroll svg { min-width: 640px; }
+svg { display: block; width: 100%; height: auto; color: var(--fg); font-family: var(--f-body); font-size: 13px; }
+svg text { fill: currentColor; }
+svg .mutedt { fill: var(--muted); }
+svg .acc { stroke: var(--accent); }
+svg .acct { fill: var(--accent); }
+svg .pcbt { fill: var(--pcb); }
+svg .box { fill: var(--panel); stroke: currentColor; stroke-width: 1.2; }
+svg .group { fill: var(--band2); stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 5 4; }
+svg .edge { stroke: currentColor; stroke-width: 1.5; fill: none; }
+svg .edge.acc { stroke: var(--accent); }
+svg .mono { font-family: var(--f-mono); font-size: 11.5px; }
+svg .small { font-size: 11.5px; }
+svg .roi { fill: var(--band); stroke: none; }
+svg .win { stroke: var(--accent); stroke-width: 2; }
+svg .beltr { fill: var(--muted); opacity: 0.28; }
+svg .pcbr { fill: var(--pcb); opacity: 0.9; }
+svg .pcbghost { fill: none; stroke: var(--pcb); stroke-width: 1.5; stroke-dasharray: 4 3; }
+/* 그래프 */
+svg.chart .band { fill: var(--band); } svg.chart .band2 { fill: var(--band2); }
+svg.chart .grid { stroke: var(--line); stroke-width: 1; }
+svg.chart .axis { stroke: var(--muted); stroke-width: 1; }
+svg.chart .tick, svg.chart .bandlab { fill: var(--muted); font-size: 11.5px; font-family: var(--f-mono); }
+svg.chart .bandlab { font-family: var(--f-body); fill: var(--fg); font-size: 12px; }
+svg.chart .ptitle { font-size: 12px; font-weight: 600; }
+svg.chart .tcp { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linejoin: round; }
+svg.chart .ref { fill: none; stroke: var(--pcb); stroke-width: 2; stroke-dasharray: 6 4; }
+svg.chart .reflab { fill: var(--pcb); font-size: 12px; }
+svg.chart .tcplab { fill: var(--accent); font-size: 12px; font-weight: 600; }
+svg.chart .meet { stroke: var(--fg); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.6; }
+svg.chart .meetlab { font-size: 11.5px; }
+.two { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.8rem; }
+.steps figure img { aspect-ratio: 1 / 1; object-fit: cover; }
+.steps figcaption b { color: var(--fg); font-weight: 600; display: block; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 0.5rem 0.7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 0.82rem; letter-spacing: 0.02em; }
+td.num { font-family: var(--f-mono); white-space: nowrap; }
+.tablewrap { overflow-x: auto; }
+.arrow { font-family: var(--f-mono); font-weight: 600; color: var(--accent); }
+ol.flow { margin: 0.4rem 0; padding-left: 1.3rem; display: grid; gap: 0.35rem; }
+ul.plain { margin: 0.4rem 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; }
+.note { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 0.9rem 1.1rem; }
+.note b { color: var(--accent); }
+.cmd { font-family: var(--f-mono); font-size: 0.86rem; background: var(--code); padding: 0.55rem 0.8rem; border-radius: 6px; overflow-x: auto; white-space: pre; }
+.facts { display: flex; flex-wrap: wrap; gap: 0.4rem 1.6rem; margin-top: 1.4rem; font-size: 0.92rem; color: var(--muted); }
+.facts span b { color: var(--fg); font-family: var(--f-mono); font-weight: 500; }
+@media (max-width: 760px) {
+  .two { grid-template-columns: 1fr; }
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  section { margin-top: 3rem; }
+}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">Epson GX4-A351 · RealSense D455 · Isaac Sim 5.1 · ROS 2 Jazzy</div>
+  <h1>SCARA 컨베이어 트래킹 원리</h1>
+  <p class="lede">벨트는 멈추지 않습니다. 카메라가 PCB의 위치와 USB 방향을 읽고, 로봇은 그 PCB를 만날 시각을 계산해 벨트와 같은 속도로 따라가며 집은 뒤, 트레이에 맞는 방향으로 돌려 놓습니다. 이 페이지는 각 단계가 무엇을 계산하는지와 코드 어디에 있는지를 정리합니다.</p>
+  <div class="facts">
+    <span>벨트 <b>0.08 m/s</b></span>
+    <span>카메라 <b>1280×800, 0.63 mm/화소</b></span>
+    <span>집는 구간 <b>x −0.24 ~ −0.03 m</b></span>
+    <span>최근 60초 시험 <b>24장 놓음 · 놓침 0 · 흡착 실패 0</b></span>
+  </div>
+</header>
+
+<section>
+  <div class="two">
+    <figure>
+      <img src="img/scene.jpg" alt="시뮬레이션 셀 전체: 왼쪽 기둥 끝의 D455 카메라, 앞쪽 검은 컨베이어 위 PCB 세 장, 빨간 선 두 줄로 표시된 집는 구간, 로봇 테이블 위 2x3 트레이에 PCB를 놓는 SCARA" width="1200" height="750">
+      <figcaption>ROS 2 통합 시험 30초 시점. 컨베이어(앞)에서 PCB가 오른쪽으로 흐르고, 로봇은 트레이 6칸 중 한 칸에 놓는 중입니다. 빨간 선 두 줄 사이가 집는 구간입니다.</figcaption>
+    </figure>
+    <figure>
+      <img src="img/d455.jpg" alt="기둥 팔 끝에 아래를 향해 달린 RealSense D455 모델 확대" width="640" height="320">
+      <figcaption>벨트 위 0.40 m에 아래를 보도록 고정한 RealSense D455 (Isaac Sim 에셋). 로봇 작업 범위보다 상류에 있어서, 로봇이 집는 동안에도 다음 PCB를 봅니다.</figcaption>
+      <img src="img/container_full.jpg" alt="트레이 6칸이 모두 찬 컨테이너" width="1200" height="750">
+      <figcaption>6칸이 다 차면 컨테이너가 빠지고 빈 컨테이너가 들어옵니다.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <h2><span class="no">0</span>전체 구조: 누가 무엇을 주고받나</h2>
+  <div class="prose">
+    <p>실제 장비와 같은 구조로 세 프로세스로 나눴습니다. Isaac Sim은 카메라 드라이버, 컨베이어 엔코더, 로봇 컨트롤러, 흡착기 역할만 하고 판단은 하지 않습니다. 비전 노드와 피커 노드는 실제 RealSense와 로봇으로 바꿔도 그대로 씁니다.</p>
+  </div>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 900 290" role="img" aria-label="Isaac Sim의 D455가 영상과 camera_info와 TF를 비전 노드로 보내고, 비전 노드가 촬영 시각이 붙은 PCB 자세를 피커 노드로 보낸다. 엔코더는 벨트 이동 거리를 피커로 보내고, 피커는 시작 시각이 찍힌 궤적과 흡착 명령을 로봇 컨트롤러와 흡착기로 보낸다">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+        <marker id="aha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="acct"/></marker>
+      </defs>
+      <rect class="group" x="14" y="18" width="250" height="258" rx="10"/>
+      <text x="28" y="40" font-weight="600">Isaac Sim</text>
+      <text x="28" y="56" class="small mutedt">실제 장비 자리 (sim_cell_ros.py)</text>
+      <rect class="box" x="34" y="70" width="210" height="36" rx="6"/><text x="139" y="93" text-anchor="middle">RealSense D455</text>
+      <rect class="box" x="34" y="124" width="210" height="36" rx="6"/><text x="139" y="147" text-anchor="middle">컨베이어 엔코더</text>
+      <rect class="box" x="34" y="178" width="210" height="36" rx="6"/><text x="139" y="201" text-anchor="middle">로봇 컨트롤러</text>
+      <rect class="box" x="34" y="228" width="210" height="36" rx="6"/><text x="139" y="251" text-anchor="middle">흡착기</text>
+
+      <rect class="box" x="400" y="62" width="170" height="52" rx="8"/>
+      <text x="485" y="85" text-anchor="middle" font-weight="600">비전 노드</text>
+      <text x="485" y="102" text-anchor="middle" class="small mutedt">vision_node.py</text>
+      <rect class="box" x="684" y="124" width="200" height="140" rx="8" style="stroke: var(--accent)"/>
+      <text x="784" y="180" text-anchor="middle" font-weight="600">피커 노드</text>
+      <text x="784" y="197" text-anchor="middle" class="small mutedt">scara_picker_node.py</text>
+      <text x="784" y="220" text-anchor="middle" class="small">추적 · 예측 · 궤적 계획</text>
+
+      <line class="edge" x1="244" y1="88" x2="398" y2="88" marker-end="url(#ah)"/>
+      <text x="320" y="80" text-anchor="middle" class="mono">image · camera_info · TF</text>
+      <path class="edge" d="M570,88 H640 V150 H682" marker-end="url(#ah)"/>
+      <text x="606" y="80" text-anchor="middle" class="mono">/vision/pcb_poses</text>
+      <text x="646" y="120" class="small mutedt">촬영 시각 포함</text>
+      <line class="edge" x1="244" y1="142" x2="682" y2="142" marker-end="url(#ah)"/>
+      <text x="420" y="135" text-anchor="middle" class="mono">/conveyor/joint_states (벨트 이동 거리)</text>
+      <line class="edge acc" x1="684" y1="196" x2="246" y2="196" marker-end="url(#aha)"/>
+      <text x="460" y="189" text-anchor="middle" class="mono acct">/scara/joint_trajectory (시작 시각 지정)</text>
+      <line class="edge acc" x1="684" y1="246" x2="246" y2="246" marker-end="url(#aha)"/>
+      <text x="460" y="239" text-anchor="middle" class="mono acct">/scara/gripper/command</text>
+      <path class="edge" d="M244,210 H330" stroke-dasharray="3 3"/>
+      <text x="300" y="226" class="small mutedt" text-anchor="middle">joint_states</text>
+    </svg>
+    </div>
+    <figcaption>검은 화살표는 측정값(장비 → 노드), 주황 화살표는 명령(피커 → 장비)입니다. 궤적에 시작 시각이 찍혀 있어서, 컨트롤러는 메시지가 늦게 도착해도 정해진 시각에 따라갑니다.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2><span class="no">1</span>비전으로 PCB 각도 재기</h2>
+  <div class="prose">
+    <p>한 장의 컬러 영상에서 PCB마다 위치 (x, y)와 방향 φ를 구합니다. 아래 네 그림은 실제 D455 영상에서 보드 하나를 5배 확대해 단계별로 뽑은 것입니다. <span class="loc">vision.py · detect()</span></p>
+  </div>
+  <div class="steps">
+    <figure><img src="img/step1.jpg" alt="벨트 위 PCB 한 장의 원본 영상 확대" width="700" height="700"><figcaption><b>① 원본</b>D455 컬러 영상, 0.63 mm/화소.</figcaption></figure>
+    <figure><img src="img/step2.jpg" alt="초록 기판만 남긴 마스크" width="700" height="700"><figcaption><b>② 초록 기판 마스크</b>HSV 색상 55~85, 채도 10 이상. 흰 칩 자리는 구멍으로 남습니다. <span class="loc">vision.py:97</span></figcaption></figure>
+    <figure><img src="img/step3.jpg" alt="최소 외접 사각형과 양방향 화살표로 표시한 긴 축" width="700" height="700"><figcaption><b>③ 최소 외접 사각형</b>중심과 긴 축이 나옵니다. 이것만으로는 위·아래 중 어느 끝이 USB인지 모릅니다. <span class="loc">vision.py:112</span></figcaption></figure>
+    <figure><img src="img/step4.jpg" alt="긴 축 양 끝 바깥의 파란 탐색 상자 두 개와 USB 쪽을 가리키는 빨간 화살표" width="700" height="700"><figcaption><b>④ USB 쪽 판단</b>양 끝 바깥 4 mm(파란 상자)에서 흰 화소를 셉니다. 튀어나온 USB 커넥터가 있는 아래쪽이 +y입니다. <span class="loc">vision.py:120</span></figcaption></figure>
+  </div>
+  <div class="prose">
+    <h3>방향을 정하는 두 단서</h3>
+    <ul class="plain">
+      <li><b>USB 커넥터 (우선):</b> 보드 +y 끝 바깥으로 튀어나온 흰 커넥터. 양 끝 흰 화소 넓이 차이가 6 mm² 이상이면 이걸로 정합니다. 위 예시는 21화소 대 0화소였습니다.</li>
+      <li><b>RF 실드 (보조):</b> 단서 1이 애매할 때만, 기판 안에서 10×12 mm 은색 사각에 가장 가까운 덩어리를 찾아 그쪽을 −y로 봅니다. <span class="loc">vision.py:132</span></li>
+      <li>둘 다 애매하면 그 검출은 버리고 0.1초 뒤 다음 사진에서 다시 봅니다.</li>
+    </ul>
+    <p>처음에는 RF 실드만 썼는데, 조명 때문에 USB 쪽 기판이 하얗게 찍혀 방향을 반대로 읽은 경우가 1번 있었습니다. USB 단서를 넣은 뒤 정지 보드 140개에서 방향 오류는 0입니다.</p>
+
+    <h3>화소를 월드 좌표로</h3>
+    <p>카메라 내부 파라미터(<code>camera_info</code>)와 장착 자세(TF <code>world ← camera_color_optical_frame</code>)로 화소 (u, v)를 지나는 광선을 만들고, 보드 윗면 높이 평면과 만나는 점을 구합니다. <span class="loc">vision.py:77 · CameraModel.pixel_to_world()</span></p>
+  </div>
+  <div class="formula">d_cam = ((u − cx)/fx, (v − cy)/fy, 1)        광학 좌표 광선
+d     = R · d_cam                              월드 방향 (R, t = 카메라 장착 TF)
+p     = t + λ·d,   λ = (z_보드윗면 − t_z) / d_z   평면과 만나는 점</div>
+</section>
+
+<section>
+  <h2><span class="no">2</span>각도를 기준선과 비교해 방향 맞추기</h2>
+  <div class="prose">
+    <p>화살표(USB 방향)와 기준선의 각도 차이만큼 돌린다는 생각이 맞습니다. 다만 기준선은 <b>영상의 세로선이 아니라 월드 +Y축</b>입니다. 트레이 포켓의 초록 표시가 가리키는 방향이 +Y입니다.</p>
+  </div>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 900 330" role="img" aria-label="왼쪽: 월드 좌표에서 보드 yaw φ는 월드 +Y축에서 보드 +y(USB) 방향까지 반시계 방향 각도. 오른쪽: D455 영상에서는 위쪽이 월드 +X, 왼쪽이 월드 +Y라서 영상 세로선을 기준으로 재면 90도가 틀어진다">
+      <defs>
+        <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+        <marker id="ah2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="acct"/></marker>
+        <marker id="ah2p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pcbt"/></marker>
+      </defs>
+      <text x="30" y="30" font-weight="600">월드 좌표 (위에서 본 모습)</text>
+      <line class="edge" x1="200" y1="190" x2="370" y2="190" marker-end="url(#ah2)"/><text x="378" y="194">+X 벨트 진행</text>
+      <line class="edge" x1="200" y1="190" x2="200" y2="52" marker-end="url(#ah2)"/><text x="208" y="56">+Y</text>
+      <line x1="200" y1="190" x2="200" y2="70" stroke="var(--pcb)" stroke-width="2" stroke-dasharray="6 4"/>
+      <text x="96" y="84" class="pcbt small">기준: 트레이 방향</text>
+      <g transform="translate(200 190) rotate(-60)">
+        <rect x="-21" y="-52" width="42" height="104" rx="3" fill="var(--pcb)" opacity="0.22" stroke="var(--pcb)" stroke-width="1.5"/>
+        <rect x="-8" y="-60" width="16" height="10" rx="2" fill="currentColor" opacity="0.55"/>
+        <rect x="-12" y="18" width="24" height="22" fill="currentColor" opacity="0.28"/>
+        <line x1="0" y1="0" x2="0" y2="-96" class="edge acc" stroke-width="2.4" marker-end="url(#ah2a)"/>
+      </g>
+      <path d="M200,130 A60,60 0 0,0 148,160" fill="none" class="acc" stroke-width="1.6" marker-end="url(#ah2a)"/>
+      <text x="140" y="128" class="acct" font-weight="600">φ</text>
+      <text x="96" y="248" class="acct small">보드 +y (USB 쪽)</text>
+      <text x="30" y="282" class="mono">보드 +y = (−sin φ, cos φ)   ⇒   φ = atan2(−dx, dy)</text>
+      <text x="30" y="304" class="small mutedt">φ = 0° 이면 USB가 +Y를 향함 = 트레이에 그대로 놓으면 됨</text>
+
+      <text x="520" y="30" font-weight="600">D455 영상 (카메라가 본 모습)</text>
+      <rect x="560" y="50" width="250" height="210" rx="4" fill="var(--band)" stroke="currentColor" stroke-width="1.2"/>
+      <rect x="650" y="50" width="70" height="210" class="beltr"/>
+      <line class="edge" x1="685" y1="200" x2="685" y2="80" marker-end="url(#ah2)"/><text x="694" y="92" class="small">+X</text>
+      <line class="edge" x1="685" y1="200" x2="595" y2="200" marker-end="url(#ah2p)" style="stroke: var(--pcb)"/><text x="586" y="190" class="small pcbt">+Y</text>
+      <line x1="560" y1="275" x2="610" y2="275" class="edge" marker-end="url(#ah2)"/><text x="616" y="279" class="small mutedt">영상 u</text>
+      <line x1="560" y1="275" x2="560" y2="318" class="edge" marker-end="url(#ah2)"/><text x="568" y="318" class="small mutedt">영상 v</text>
+      <text x="826" y="140" class="small">영상 위쪽</text><text x="826" y="156" class="small">= 월드 +X</text>
+      <text x="826" y="196" class="small pcbt">영상 왼쪽</text><text x="826" y="212" class="small pcbt">= 월드 +Y</text>
+    </svg>
+    </div>
+    <figcaption>D455는 벨트를 따라 세로로 보도록 달려 있어서, 영상 세로선은 벨트 방향(+X)입니다. 그래서 각도는 영상에서 재지 않고, 중심점과 화살표 끝을 <b>월드 좌표로 바꾼 뒤</b> 잽니다. <span class="loc">vision.py:155</span></figcaption>
+  </figure>
+
+  <div class="two">
+    <figure>
+      <img src="img/det4.jpg" alt="D455 영상 속 보드 네 장: 아래부터 화살표가 왼쪽, 아래, 오른쪽, 위를 가리킴" width="320" height="640" style="max-width:320px;margin-inline:auto">
+      <figcaption>정지 보드 시험(T08)의 검출 결과. 노란 상자 = 기판, 빨간 화살표 = USB 방향.</figcaption>
+    </figure>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>영상 속 화살표 (아래부터)</th><th>월드의 USB 방향</th><th>φ</th><th>놓을 때 회전</th></tr></thead>
+        <tbody>
+          <tr><td><span class="arrow">←</span> 왼쪽</td><td>+Y</td><td class="num">0°</td><td class="num">0°</td></tr>
+          <tr><td><span class="arrow">↓</span> 아래</td><td>−X</td><td class="num">90°</td><td class="num">−90°</td></tr>
+          <tr><td><span class="arrow">→</span> 오른쪽</td><td>−Y</td><td class="num">180°</td><td class="num">180°</td></tr>
+          <tr><td><span class="arrow">↑</span> 위</td><td>+X</td><td class="num">−90°</td><td class="num">+90°</td></tr>
+        </tbody>
+      </table>
+      <div class="prose" style="margin-top:1rem">
+        <h3 style="margin-top:0">로봇은 "차이만큼"이 아니라 "최종 각도"로 갑니다</h3>
+        <p>SCARA 도구 방향은 <code>J1 + J2 + J4</code>입니다. 집을 때와 놓을 때 도구가 가져야 할 절대 각도를 정하면, 역기구학이 J4를 계산합니다. 옮기는 동안 J4가 회전 각만큼 돌아갑니다.</p>
+      </div>
+      <div class="formula">집을 때   도구 yaw = φ + 90°        (그리퍼 x축 = 보드 +y)
+놓을 때   도구 yaw = 0° − (보드−도구 각도)
+          J4 = 도구 yaw − J1 − J2   (±360° 중 지금과 가까운 것)</div>
+      <p class="loc" style="margin-top:0.6rem">scara_kin.py:43 · ik() &nbsp; scara_kin.py:100 · tcp_for_board() &nbsp; scara_picker_node.py:325</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="no">3</span>움직이는 PCB와 속도 맞추기</h2>
+  <div class="prose">
+    <p>카메라는 로봇보다 상류에 있어서, 로봇이 집을 때 PCB는 이미 카메라 시야를 벗어나 있습니다. 그래서 "어디서 봤는지"를 벨트 기준 좌표로 기억해 두고, 벨트 엔코더로 지금 위치를 계산합니다.</p>
+  </div>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 900 250" role="img" aria-label="벨트 좌표 예측: 촬영 시각에 x −0.600 m, 엔코더 0.800 m 이면 벨트 좌표 s 는 −1.400 m. 4초 뒤 엔코더 1.120 m 이면 x = s + e = −0.280 m 로 집는 구간 직전에 와 있다">
+      <defs><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+      <!-- 축척: x(m) -0.80 -> 60px, 0.12 -> 860px  (869.6 px/m) -->
+      <rect class="roi" x="43" y="70" width="400" height="80"/>
+      <text x="243" y="62" text-anchor="middle" class="small mutedt">카메라 관심 구역 x −0.82 ~ −0.36 m</text>
+      <rect class="beltr" x="60" y="92" width="800" height="36"/>
+      <line class="win" x1="547" y1="80" x2="547" y2="140"/><line class="win" x1="730" y1="80" x2="730" y2="140"/>
+      <text x="638" y="62" text-anchor="middle" class="small acct">집는 구간 −0.24 ~ −0.03 m</text>
+      <rect class="pcbr" x="211" y="101" width="45" height="18" rx="2"/>
+      <text x="234" y="172" text-anchor="middle" class="mono">t = 10.0 s 촬영</text>
+      <text x="234" y="190" text-anchor="middle" class="mono">x −0.600, e 0.800</text>
+      <text x="234" y="208" text-anchor="middle" class="mono pcbt">s = x − e = −1.400</text>
+      <rect class="pcbghost" x="490" y="101" width="45" height="18" rx="2"/>
+      <text x="512" y="172" text-anchor="middle" class="mono">t = 14.0 s 예측</text>
+      <text x="512" y="190" text-anchor="middle" class="mono">e 1.120</text>
+      <text x="512" y="208" text-anchor="middle" class="mono pcbt">x = s + e = −0.280</text>
+      <line class="edge" x1="264" y1="110" x2="482" y2="110" marker-end="url(#ah3)" stroke-dasharray="5 4"/>
+      <text x="372" y="102" text-anchor="middle" class="small">벨트 0.08 m/s</text>
+      <g class="small mutedt">
+        <line x1="60" y1="232" x2="860" y2="232" stroke="currentColor" opacity="0.4"/>
+        <text x="60" y="246" text-anchor="middle" class="mono">−0.8</text><text x="234" y="246" text-anchor="middle" class="mono">−0.6</text>
+        <text x="408" y="246" text-anchor="middle" class="mono">−0.4</text><text x="582" y="246" text-anchor="middle" class="mono">−0.2</text>
+        <text x="756" y="246" text-anchor="middle" class="mono">0.0 m</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>벨트 좌표 s는 벨트와 같이 움직이므로 시간이 지나도 변하지 않습니다. 같은 PCB를 약 45번 보며 s, y, φ를 평균하고, 두 번 이상 본 것만 집기 후보로 씁니다. <span class="loc">scara_picker_node.py:120 on_poses() · :146 predict()</span></figcaption>
+  </figure>
+
+  <div class="prose">
+    <h3>만날 시각 정하기 <span class="loc">plan_intercept() · :190</span></h3>
+    <ol class="flow">
+      <li>하류(먼저 빠져나갈 것)부터 봅니다.</li>
+      <li>이동 시간 T를 가정하고 그때 PCB 자리 위의 관절값을 IK로 구합니다.</li>
+      <li>관절 속도·가속도 한도로 실제 필요한 시간을 다시 계산합니다. 맞을 때까지 반복합니다(최대 6번).</li>
+      <li>PCB가 아직 구간 밖이면 구간에 들어오는 시각에 만납니다. 내려가기·흡착·올라오기(0.34 s)를 마치기 전에 구간을 벗어나면 포기합니다.</li>
+    </ol>
+    <h3>속도를 맞춰 도착하고, 따라가며 집기 <span class="loc">:213 · tracking_segment() :215</span></h3>
+    <p>접근 궤적은 5차 다항식이라 끝 속도를 정할 수 있습니다. 끝 속도를 "벨트를 따라가는 관절 속도"로 맞춰 도착하고, 그 뒤로는 0.01초마다 PCB의 예측 자리를 IK로 풀어 따라갑니다. 아래 그래프는 피커 노드와 같은 계산으로 낸 한 번의 집기입니다(보드 φ = 90°).</p>
+  </div>
+  <figure>
+    <div class="scroll">
+    {{CHART}}
+    </div>
+    <figcaption>위에서부터 TCP의 x 위치, x 속도, 보드 위 높이, J4 각도. 접근하는 동안 TCP는 잠깐 뒤로 갔다가(속도 음수) 만나는 순간 정확히 벨트 속도 0.08 m/s에 도착합니다. 그 뒤로는 TCP x가 집는 지점 x와 겹쳐(차이 0.0 mm) 상대 속도가 0인 채로 내려가고, 흡착하고, 올라옵니다. J4는 접근하는 동안 보드 방향에 맞춰 −20°에서 92°로 돕니다.</figcaption>
+  </figure>
+  <div class="note prose">
+    <p style="margin:0">흡착은 바닥에 닿기 <b>0.04 s 전</b>에 켜고, 0.08 s 대기 안에 붙지 않으면 실패로 처리합니다. 접근과 따라가기 궤적은 시작 시각이 찍힌 <code>JointTrajectory</code> 한 번으로 보내고, 컨트롤러는 그 시각부터 점 사이를 보간하며 따라갑니다. <span class="loc">scara_kin.py:119 · TrajBuffer</span></p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="no">4</span>화면에서 확인하기</h2>
+  <div class="two">
+    <figure>
+      <img src="img/vision_run.jpg" alt="ROS 2 시험 중 비전 노드가 그린 검출 영상: 벨트 위 PCB 세 장에 노란 상자와 빨간 화살표" width="1000" height="625">
+      <figcaption>시험 중 비전 노드가 낸 <code>/vision/debug_image</code> (53.7초 시점). 시험 폴더의 <code>vision/</code>에도 같은 그림이 남습니다.</figcaption>
+    </figure>
+    <div class="prose" style="min-width:0">
+      <h3 style="margin-top:0">Isaac Sim 창</h3>
+      <ul class="plain">
+        <li>빨간 선 두 줄: 집는 구간</li>
+        <li>왼쪽 기둥 끝: D455 (아래를 봄)</li>
+        <li>트레이 포켓 끝 초록 표시: USB가 가야 할 쪽 (+Y)</li>
+      </ul>
+      <h3>검출 영상</h3>
+      <div class="cmd">ros2 run rqt_image_view rqt_image_view /vision/debug_image</div>
+      <h3>좌표 (RViz)</h3>
+      <p>Fixed Frame을 <code>world</code>로 두고 TF와 PoseArray(<code>/vision/pcb_poses</code>)를 추가합니다. <code>camera_link</code>, <code>camera_color_optical_frame</code>, <code>pcb_det_&lt;n&gt;</code>, <code>scara_tcp</code>가 보입니다.</p>
+      <div class="cmd">rviz2</div>
+      <p class="loc">실행: ros/run_sim.sh 와 ros/run_nodes.sh (터미널 두 개)</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="no">5</span>시험 결과</h2>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>시험</th><th>조건</th><th>결과</th></tr></thead>
+      <tbody>
+        <tr><td>T08 · T09 비전 정확도</td><td>D455, 정지 보드 140개</td><td class="num">140/140 검출 · 방향 오류 0 · 위치 평균 0.5 / 최대 1.15 mm · 각도 최대 0.86°</td></tr>
+        <tr><td>T11 한 프로세스</td><td>D455, 60 s, 간격 1.6~2.6 s</td><td class="num">놓음 24 · 놓침 1 · 흡착 실패 0 · 분당 24.0</td></tr>
+        <tr><td>T07 처리 한계</td><td>정답값 비전, 간격 1.0~1.4 s</td><td class="num">분당 약 25장에서 포화 · 75장 중 30장 놓침</td></tr>
+        <tr><td>ROS 2 통합 (최근)</td><td>D455, 60 s, 시각 버그 수정 후</td><td class="num">놓음 24 · 놓침 0 · 흡착 실패 0 · 사이클 2.18 s · 비전 0.55 mm / 0.37° · 놓은 오차 0.54 mm / 0.39°</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="prose">
+    <p>모든 시험의 명령, 설정 사본, 로그, 사진은 <code>~/scara_cell/test_logs/</code>에 있고, 목록은 <code>TEST_INDEX.md</code>, 이전 시험은 <code>ARCHIVE.md</code>에 있습니다.</p>
+    <h3>아직 실제와 다른 점</h3>
+    <ul class="plain">
+      <li><b>그리퍼:</b> 가상 흡착입니다. 허용 범위(3 mm) 안이면 붙이기만 하고 압력·미끄러짐이 없어서, 놓은 오차가 실제보다 작게 나옵니다.</li>
+      <li><b>카메라:</b> 잡음, 노출 변화, 렌즈 왜곡이 없고 깊이 영상은 아직 쓰지 않습니다.</li>
+      <li><b>시각 맞추기:</b> 엔코더와 촬영 시각이 한 시계라 정확합니다. 실제로는 촬영 지연과 엔코더 래치 시각을 보정해야 합니다.</li>
+      <li><b>속도 한도:</b> 관절 최대 속도·가속도는 가정값이라, 사이클 시간은 Epson GX4 카탈로그 값을 넣은 뒤 다시 재야 합니다.</li>
+    </ul>
+  </div>
+</section>
+</div>

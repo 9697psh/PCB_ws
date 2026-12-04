@@ -1,0 +1,203 @@
+{
+ "calib_folder": "20261204_083319_camera_calibration",
+ "limits": {
+  "cur_0.12": {
+   "sim_time_s": 60.0,
+   "wall_time_s": 178.0,
+   "spawned": 43,
+   "placed": 26,
+   "missed": 12,
+   "grip_fail": 0,
+   "exchanges": 4,
+   "throughput_per_min": 26.0,
+   "cycle_mean_s": 2.107,
+   "pick_mean_s": 1.12,
+   "vision_err_max_mm": 0.15,
+   "vision_yaw_err_max_deg": 0.05,
+   "place_xy_err_max_mm": 0.02,
+   "place_yaw_err_max_deg": 0.01,
+   "gripper": "vacuum",
+   "vacuum_kpa": 60.0,
+   "lip_gap_mm_range": [
+    0.231,
+    0.24
+   ],
+   "j3_comp_final_mm": 0.1632,
+   "j3_sag_samples": 85,
+   "release_gap_mm_range": [
+    0.291,
+    0.296
+   ],
+   "release_board_err_max_mm": 0.023,
+   "hold_drift_max_mm": 0.0225,
+   "camera_shots": 600,
+   "vision_ms_mean": null,
+   "folder": "20261204_084133_limits_cur_v0.12"
+  },
+  "cur_0.16": {
+   "sim_time_s": 60.0,
+   "wall_time_s": 124.6,
+   "spawned": 57,
+   "placed": 27,
+   "missed": 26,
+   "grip_fail": 0,
+   "exchanges": 4,
+   "throughput_per_min": 27.0,
+   "cycle_mean_s": 2.112,
+   "pick_mean_s": 1.095,
+   "vision_err_max_mm": 0.18,
+   "vision_yaw_err_max_deg": 0.05,
+   "place_xy_err_max_mm": 0.02,
+   "place_yaw_err_max_deg": 0.01,
+   "gripper": "vacuum",
+   "vacuum_kpa": 60.0,
+   "lip_gap_mm_range": [
+    0.231,
+    0.24
+   ],
+   "j3_comp_final_mm": 0.1632,
+   "j3_sag_samples": 91,
+   "release_gap_mm_range": [
+    0.291,
+    0.296
+   ],
+   "release_board_err_max_mm": 0.026,
+   "hold_drift_max_mm": 0.0197,
+   "camera_shots": 600,
+   "vision_ms_mean": null,
+   "folder": "20261204_084133_limits_cur_v0.16"
+  },
+  "cur_0.24": {
+   "sim_time_s": 60.0,
+   "wall_time_s": 194.1,
+   "spawned": 85,
+   "placed": 27,
+   "missed": 53,
+   "grip_fail": 0,
+   "exchanges": 4,
+   "throughput_per_min": 27.0,
+   "cycle_mean_s": 2.108,
+   "pick_mean_s": 1.063,
+   "vision_err_max_mm": 0.34,
+   "vision_yaw_err_max_deg": 0.04,
+   "place_xy_err_max_mm": 0.02,
+   "place_yaw_err_max_deg": 0.01,
+   "gripper": "vacuum",
+   "vacuum_kpa": 60.0,
+   "lip_gap_mm_range": [
+    0.231,
+    0.24
+   ],
+   "j3_comp_final_mm": 0.1631,
+   "j3_sag_samples": 70,
+   "release_gap_mm_range": [
+    0.291,
+    0.296
+   ],
+   "release_board_err_max_mm": 0.031,
+   "hold_drift_max_mm": 0.0195,
+   "camera_shots": 600,
+   "vision_ms_mean": null,
+   "folder": "20261204_084133_limits_cur_v0.24"
+  },
+  "new_0.12": {
+   "sim_time_s": 60.0,
+   "wall_time_s": 198.6,
+   "spawned": 43,
+   "placed": 24,
+   "missed": 14,
+   "grip_fail": 1,
+   "exchanges": 4,
+   "throughput_per_min": 24.0,
+   "cycle_mean_s": 2.283,
+   "pick_mean_s": 1.183,
+   "vision_err_max_mm": 0.17,
+   "vision_yaw_err_max_deg": 0.05,
+   "place_xy_err_max_mm": 0.01,
+   "place_yaw_err_max_deg": 0.0,
+   "gripper": "vacuum",
+   "vacuum_kpa": 60.0,
+   "lip_gap_mm_range": [
+    0.23,
+    0.238
+   ],
+   "j3_comp_final_mm": 0.1631,
+   "j3_sag_samples": 73,
+   "release_gap_mm_range": [
+    0.291,
+    0.295
+   ],
+   "release_board_err_max_mm": 0.018,
+   "hold_drift_max_mm": 0.0161,
+   "camera_shots": 600,
+   "vision_ms_mean": null,
+   "folder": "20261204_083512_limits_new_v0.12"
+  },
+  "new_0.16": {
+   "sim_time_s": 60.0,
+   "wall_time_s": 338.6,
+   "spawned": 57,
+   "placed": 25,
+   "missed": 27,
+   "grip_fail": 0,
+   "exchanges": 4,
+   "throughput_per_min": 25.0,
+   "cycle_mean_s": 2.238,
+   "pick_mean_s": 1.113,
+   "vision_err_max_mm": 0.26,
+   "vision_yaw_err_max_deg": 0.05,
+   "place_xy_err_max_mm": 0.02,
+   "place_yaw_err_max_deg": 0.01,
+   "gripper": "vacuum",
+   "vacuum_kpa": 60.0,
+   "lip_gap_mm_range": [
+    0.23,
+    0.24
+   ],
+   "j3_comp_final_mm": 0.1632,
+   "j3_sag_samples": 79,
+   "release_gap_mm_range": [
+    0.291,
+    0.296
+   ],
+   "release_board_err_max_mm": 0.03,
+   "hold_drift_max_mm": 0.0215,
+   "camera_shots": 600,
+   "vision_ms_mean": null,
+   "folder": "20261204_083512_limits_new_v0.16"
+  },
+  "new_0.24": {
+   "sim_time_s": 60.0,
+   "wall_time_s": 247.2,
+   "spawned": 85,
+   "placed": 26,
+   "missed": 54,
+   "grip_fail": 0,
+   "exchanges": 4,
+   "throughput_per_min": 26.0,
+   "cycle_mean_s": 2.199,
+   "pick_mean_s": 1.042,
+   "vision_err_max_mm": 0.25,
+   "vision_yaw_err_max_deg": 0.06,
+   "place_xy_err_max_mm": 0.02,
+   "place_yaw_err_max_deg": 0.01,
+   "gripper": "vacuum",
+   "vacuum_kpa": 60.0,
+   "lip_gap_mm_range": [
+    0.23,
+    0.24
+   ],
+   "j3_comp_final_mm": 0.1632,
+   "j3_sag_samples": 88,
+   "release_gap_mm_range": [
+    0.291,
+    0.296
+   ],
+   "release_board_err_max_mm": 0.025,
+   "hold_drift_max_mm": 0.0166,
+   "camera_shots": 600,
+   "vision_ms_mean": null,
+   "folder": "20261204_083512_limits_new_v0.24"
+  }
+ }
+}

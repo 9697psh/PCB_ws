@@ -1,0 +1,15 @@
+{
+  "limit_mode": "total",
+  "board_mass": 0.01,
+  "n_ring": 4,
+  "ring_ratio": 0.8,
+  "board_variant": "missing_rp2040",
+  "dp": [
+    60.0,
+    10.0
+  ],
+  "motions": [
+    "hang",
+    "move:0.15"
+  ]
+}

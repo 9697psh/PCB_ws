@@ -1,0 +1,71 @@
+﻿file,판정,patchcore_score,yolo_detections
+0001_picow_00.png,기타 불량,1.3032,
+0010_pcb_006_normal.png,정상,0.6526,
+0031_pcb_027_normal.png,정상,0.5546,
+0045_pcb_041_normal.png,정상,0.7199,
+0054_pcb_050_break.png,파손,3.1356,broken(0.98)
+0071_pcb_067_normal.png,정상,0.5772,
+0072_pcb_068_missing.png,부품 누락,1.2733,missing(0.93)
+0076_pcb_072_missing.png,부품 누락,2.7146,missing(0.96)
+0082_pcb_078_missing.png,부품 누락,2.2084,missing(0.93)
+0085_pcb_081_break.png,파손,1.7776,broken(0.97)
+0089_pcb_085_normal.png,정상,0.6135,
+0094_pcb_090_normal.png,정상,0.5755,
+0101_pcb_097_missing.png,부품 누락,1.2884,missing(0.93)
+0109_pcb_105_normal.png,정상,0.5392,
+0111_pcb_107_assemble_error.png,위치 틀어짐,2.9099,misaligned(0.95)
+0116_pcb_112_break.png,파손,2.6417,broken(0.97); broken(0.32)
+0119_pcb_115_missing.png,부품 누락,2.7086,missing(0.96)
+0135_pcb_131_assemble_error.png,위치 틀어짐,2.4861,misaligned(0.95)
+0150_pcb_146_missing.png,부품 누락,2.3962,missing(0.95)
+0161_pcb_157_break.png,파손,3.0778,broken(0.97)
+0167_pcb_163_break.png,파손,2.9993,broken(0.97)
+0173_pcb_169_normal.png,정상,0.5920,
+0174_pcb_170_break.png,파손,3.0342,broken(0.97)
+0177_pcb_173_break.png,파손,3.1044,broken(0.98)
+0181_pcb_177_break.png,파손,2.6711,broken(0.97); broken(0.35)
+0194_pcb_190_assemble_error.png,위치 틀어짐,2.4902,misaligned(0.95)
+0225_pcb_221_assemble_error.png,위치 틀어짐,2.8576,misaligned(0.96)
+0232_pcb_228_break.png,파손,2.9802,broken(0.97)
+0237_pcb_233_assemble_error.png,위치 틀어짐,2.8621,misaligned(0.96)
+0244_pcb_240_assemble_error.png,위치 틀어짐,2.8317,misaligned(0.95)
+0252_pcb_248_break.png,파손,3.0825,broken(0.97)
+0254_pcb_250_missing.png,부품 누락,2.7122,missing(0.96); missing(0.95)
+0260_pcb_256_missing.png,부품 누락,2.1913,missing(0.94)
+0269_pcb_265_normal.png,정상,0.7859,
+0282_pcb_278_assemble_error.png,위치 틀어짐,2.8390,misaligned(0.95)
+0299_pcb_295_normal.png,정상,0.5923,
+0305_pcb_301_assemble_error.png,위치 틀어짐,2.4715,misaligned(0.95)
+0310_pcb_306_missing.png,부품 누락,2.3910,missing(0.95)
+0313_pcb_309_normal.png,정상,0.5623,
+0314_pcb_310_missing.png,부품 누락,2.3864,missing(0.94)
+0316_pcb_312_normal.png,정상,0.5517,
+0326_pcb_322_normal.png,정상,0.6171,
+0328_pcb_324_break.png,파손,3.0693,broken(0.98)
+0333_pcb_329_missing.png,부품 누락,2.3470,missing(0.95)
+0335_pcb_331_normal.png,정상,0.6232,
+0336_pcb_332_missing.png,부품 누락,2.7458,missing(0.96); missing(0.94)
+0338_pcb_334_break.png,파손,2.6678,broken(0.97); broken(0.34)
+0340_pcb_336_assemble_error.png,위치 틀어짐,2.8773,misaligned(0.96)
+0343_pcb_339_missing.png,부품 누락,2.3804,missing(0.94)
+0351_pcb_347_missing.png,부품 누락,2.3681,missing(0.95)
+0352_pcb_348_normal.png,정상,0.7431,
+0353_pcb_349_missing.png,부품 누락,2.7094,missing(0.96); missing(0.95)
+0355_pcb_351_break.png,파손,1.7061,broken(0.97)
+0367_pcb_363_assemble_error.png,위치 틀어짐,2.8373,misaligned(0.96)
+0370_pcb_366_assemble_error.png,위치 틀어짐,2.8598,misaligned(0.96)
+0375_pcb_371_missing.png,부품 누락,1.2568,missing(0.92)
+0381_pcb_377_assemble_error.png,위치 틀어짐,2.8717,misaligned(0.95)
+0389_pcb_385_normal.png,정상,0.5664,
+0390_pcb_386_normal.png,정상,0.5934,
+0404_pcb_400_break.png,파손,1.7406,broken(0.97)
+0416_pcb_412_assemble_error.png,위치 틀어짐,2.8516,misaligned(0.96)
+0418_pcb_414_break.png,파손,2.9975,broken(0.97)
+0420_pcb_416_assemble_error.png,위치 틀어짐,2.4566,misaligned(0.95)
+0421_pcb_417_missing.png,부품 누락,2.7271,missing(0.96)
+0427_pcb_423_normal.png,정상,0.6312,
+0440_pcb_436_missing.png,부품 누락,2.1443,missing(0.93)
+0453_pcb_449_assemble_error.png,위치 틀어짐,2.4439,misaligned(0.95)
+0459_pcb_455_assemble_error.png,위치 틀어짐,2.8382,misaligned(0.95)
+0466_pcb_462_assemble_error.png,위치 틀어짐,2.8003,misaligned(0.95)
+0467_pcb_463_break.png,파손,1.7548,broken(0.97)

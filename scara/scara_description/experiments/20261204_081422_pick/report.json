@@ -1,0 +1,21 @@
+{
+  "lip_gap_mm": 0.3,
+  "grip_status": "a:Closed b:Closed",
+  "gripped": [
+    "/World/picow"
+  ],
+  "grip_judge": "ok",
+  "move_time_s": 0.4,
+  "tcp_peak_speed_mps": 1.407,
+  "tcp_peak_acc_g": 1.55,
+  "board_max_slip_mm": 0.004,
+  "board_max_yaw_slip_deg": 0.004,
+  "status_after_move": "a:Closed b:Closed",
+  "place_drop_mm": 0.3,
+  "tcp_speed_at_release_mmps": 0.0,
+  "release_status": "a:Open b:Open",
+  "released_objects": [],
+  "place_xy_err_mm": 0.0,
+  "place_yaw_err_deg": 0.0,
+  "board_z_after_mm": 20.485
+}

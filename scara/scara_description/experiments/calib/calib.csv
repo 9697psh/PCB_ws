@@ -1,0 +1,11 @@
+config,motion,outcome,fail_phase,max_slip_mm,max_yaw_slip_deg,place_err_mm,place_yaw_err_deg,peak_acc_g,lip_gap_mm,cup_status,gap_before_release_mm,req_coax_peak_N,req_shear_peak_N,req_torque_peak_mNm,id,coaxial_N,shear_N,expect,observed,what
+c_center_1pt,hang,success,,0.0004,0.0,0.0001,0.0004,0.0,0.3,0:Closed,0.005,0.1,0.0,0.0,0a-1,0.1177,1000.0,hold,hold,"한 점, 무게의 1.2 배"
+c_center_1pt,hang,drop_lift,lift,33.6931,0.0,,,0.0,0.3,0:Closed,,0.1007,0.0,0.0,0a-2,0.0785,1000.0,drop,drop,"한 점, 무게의 0.8 배 (실행 중 바꾼 값이 먹는지도)"
+c_center_1pt,hang,success,,0.0004,0.0,0.0001,0.0004,0.0,0.3,0:Closed,0.005,0.1,0.0,0.0,0a-3,0.1177,1000.0,hold,hold,다시 1.2 배 (원래대로 돌아오나)
+c_center_ring4,hang,drop_lift,lift,33.7014,0.1221,,,0.0,0.3,0:Closed,,0.1051,0.0023,0.0095,0a-4,0.0392,1000.0,?,drop,"대칭 4점, 각각 0.4 배 (합 1.6 배): hold=부착점마다, drop=그리퍼 전체"
+c_center_ring4,hang,drop_lift,lift,33.7009,0.0284,,,0.0,0.3,0:Closed,,0.1027,0.0001,0.0015,0a-5,0.0196,1000.0,drop,drop,"대칭 4점, 각각 0.2 배 (합 0.8 배): 부착점마다여도 떨어져야"
+c_center_2pt,hang,drop_lift,lift,33.7044,0.0009,,,0.0,0.3,0:Closed 1:Closed,,0.1027,0.0002,0.0001,0a-6,0.0589,1000.0,?,drop,"회전 잠근 2점, 각각 0.6 배: 0a-4 와 다르면 잠근 점끼리 힘이 고르게 안 나뉜다"
+c_center_1pt,spin:0.3,success,,0.0006,0.0016,0.0,0.0002,0.0,0.3,0:Closed,0.3,0.1,0.0075,0.3557,0c-1,1000.0,0.06,?,hold,한 점(회전 잠금) 회전: hold 면 토크를 점이 직접 버틴다
+c_center_ring4,spin:0.3,slip,,2.0188,12.6181,2.4681,10.5912,0.0,0.3,0:Closed,0.005,0.1007,0.0091,0.8445,0c-2,1000.0,0.06,drop,drop,원주 4점(회전 풂) 회전: 토크가 전단으로 바뀌어 떨어져야
+c_shield_1pt,hang,success,,0.0006,0.0,0.0001,0.0002,0.0,0.3,0:Closed,0.3,0.1,0.0,0.0,0d-1,0.1472,1000.0,?,hold,실드 위 한 점(회전 잠금): hold 면 모멘트를 점이 직접 버틴다
+c_shield_ring4,hang,drop_lift,lift,13.3127,9.7902,,,0.0,0.3,0:Closed,,0.1205,0.0069,0.0575,0d-2,0.1472,1000.0,drop,drop,실드 위 원주 4점(회전 풂): 모멘트로 먼 점이 떨어져야

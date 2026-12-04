@@ -1,0 +1,111 @@
+{
+ "피커 노드 (45번 평균, 미리 계획)": {
+  "placed": 22,
+  "missed": 2,
+  "seal_fail": 1,
+  "partial": 0,
+  "throughput": 22.0,
+  "cycle_mean": 2.39,
+  "cyc_median": 2.32,
+  "vis_mean": 0.37,
+  "vis_max": 0.55,
+  "fail_offsets": [
+   [
+    0.51,
+    -0.05
+   ]
+  ],
+  "place_err_max": 0.55,
+  "hold_drift": 0.0241
+ },
+ "Epson 예제 흐름 (처음 검출 바로 등록)": {
+  "placed": 13,
+  "missed": 11,
+  "seal_fail": 11,
+  "partial": 0,
+  "throughput": 13.0,
+  "cycle_mean": 4.237,
+  "cyc_median": 3.87,
+  "vis_mean": 0.49,
+  "vis_max": 0.61,
+  "fail_offsets": [
+   [
+    0.54,
+    0.39
+   ],
+   [
+    0.91,
+    0.48
+   ],
+   [
+    -0.65,
+    -0.01
+   ],
+   [
+    0.82,
+    0.33
+   ],
+   [
+    0.56,
+    0.55
+   ],
+   [
+    -0.75,
+    0.07
+   ],
+   [
+    -0.55,
+    -0.11
+   ],
+   [
+    -0.22,
+    0.67
+   ],
+   [
+    0.62,
+    0.47
+   ],
+   [
+    -0.64,
+    -0.07
+   ],
+   [
+    0.96,
+    0.31
+   ]
+  ],
+  "place_err_max": 0.6,
+  "hold_drift": 0.0273
+ },
+ "Epson + 8번 평균 후 등록": {
+  "placed": 16,
+  "missed": 7,
+  "seal_fail": 4,
+  "partial": 0,
+  "throughput": 16.0,
+  "cycle_mean": 3.315,
+  "cyc_median": 2.7,
+  "vis_mean": 0.45,
+  "vis_max": 0.54,
+  "fail_offsets": [
+   [
+    0.56,
+    0.43
+   ],
+   [
+    0.55,
+    0.34
+   ],
+   [
+    0.65,
+    0.29
+   ],
+   [
+    0.65,
+    0.43
+   ]
+  ],
+  "place_err_max": 16.8,
+  "hold_drift": 35.4664
+ }
+}

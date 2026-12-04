@@ -1,0 +1,23 @@
+# 이 폴더에 올리지 않는 것 (README.md 의 "이 저장소에 없는 것" 참고)
+__pycache__/
+*.pyc
+.venv/
+build/
+install/
+log/
+*.zip
+*.tar.gz
+*.bak
+*.pt
+*.pth
+*.onnx
+*.engine
+*.npz
+*.npy
+*.pkl
+*.cache
+scara_cell/test_logs/
+scara_cell/out/
+scara_cell/out_*.log
+scara_description/versions/
+scara_cell/docs/epsonrc_pl_usersguide80.pdf

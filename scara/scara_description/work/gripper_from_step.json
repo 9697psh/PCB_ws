@@ -1,0 +1,200 @@
+{
+  "step": "/home/rokey/scara_description/cad/gripper.step",
+  "mass_kg": 0.06491,
+  "com_m": [
+    1.4379065465956885e-05,
+    0.0008377817002327062,
+    -0.012087894530579155
+  ],
+  "inertia_kgm2": [
+    [
+      1.7915953319525538e-05,
+      7.819136310529843e-10,
+      2.4817838156907128e-08
+    ],
+    [
+      7.819136310529843e-10,
+      1.823552146351489e-05,
+      1.1205247687174576e-06
+    ],
+    [
+      2.4817838156907128e-08,
+      1.1205247687174576e-06,
+      5.006586108048603e-06
+    ]
+  ],
+  "cups": {
+    "a": {
+      "x_mm": 6.925,
+      "y_mm": -0.0,
+      "lip_z_mm": -48.0,
+      "top_z_mm": -43.0,
+      "diameter_mm": 4.997
+    },
+    "b": {
+      "x_mm": -6.925,
+      "y_mm": -0.0,
+      "lip_z_mm": -47.25,
+      "top_z_mm": -40.0,
+      "diameter_mm": 7.995
+    }
+  },
+  "collisions": [
+    {
+      "type": "box",
+      "center": [
+        0.0,
+        0.0,
+        0.004
+      ],
+      "size": [
+        0.028,
+        0.028,
+        0.02
+      ],
+      "part": "hub"
+    },
+    {
+      "type": "box",
+      "center": [
+        0.0,
+        0.0,
+        -0.034
+      ],
+      "size": [
+        0.026,
+        0.012,
+        0.008
+      ],
+      "part": "manifold"
+    },
+    {
+      "type": "box",
+      "center": [
+        0.0,
+        0.0,
+        -0.009
+      ],
+      "size": [
+        0.017,
+        0.019629909152448,
+        0.006
+      ],
+      "part": "comp_flange"
+    },
+    {
+      "type": "box",
+      "center": [
+        3.7292363432328557e-06,
+        0.0,
+        -0.018
+      ],
+      "size": [
+        0.011992541527313534,
+        0.011996270184009795,
+        0.012
+      ],
+      "part": "comp_body"
+    },
+    {
+      "type": "box",
+      "center": [
+        1.8646181716164279e-06,
+        0.0,
+        -0.027
+      ],
+      "size": [
+        0.005996270763656767,
+        0.0059981350920048975,
+        0.006
+      ],
+      "part": "comp_rod"
+    }
+  ],
+  "parts": [
+    {
+      "name": "hub",
+      "group": "frame",
+      "material": "al",
+      "volume_mm3": 9500.18
+    },
+    {
+      "name": "manifold",
+      "group": "frame",
+      "material": "al",
+      "volume_mm3": 2496.0
+    },
+    {
+      "name": "comp_flange",
+      "group": "compliance",
+      "material": "steel",
+      "volume_mm3": 1501.69
+    },
+    {
+      "name": "comp_body",
+      "group": "compliance",
+      "material": "steel",
+      "volume_mm3": 1357.17
+    },
+    {
+      "name": "comp_rod",
+      "group": "compliance",
+      "material": "steel",
+      "volume_mm3": 169.65
+    },
+    {
+      "name": "fitting_a_h",
+      "group": "compliance",
+      "material": "steel",
+      "volume_mm3": 141.37
+    },
+    {
+      "name": "fitting_a_v",
+      "group": "compliance",
+      "material": "steel",
+      "volume_mm3": 282.74
+    },
+    {
+      "name": "fitting_b_h",
+      "group": "compliance",
+      "material": "steel",
+      "volume_mm3": 141.37
+    },
+    {
+      "name": "fitting_b_v",
+      "group": "compliance",
+      "material": "steel",
+      "volume_mm3": 282.74
+    },
+    {
+      "name": "adapter_a",
+      "group": "cups",
+      "material": "brass",
+      "volume_mm3": 84.87
+    },
+    {
+      "name": "stem_a",
+      "group": "cups",
+      "material": "brass",
+      "volume_mm3": 37.7
+    },
+    {
+      "name": "cup_a",
+      "group": "cups",
+      "material": "rubber",
+      "volume_mm3": 57.05
+    },
+    {
+      "name": "adapter_b",
+      "group": "cups",
+      "material": "brass",
+      "volume_mm3": 84.87
+    },
+    {
+      "name": "cup_b",
+      "group": "cups",
+      "material": "rubber",
+      "volume_mm3": 211.77
+    }
+  ]
+}

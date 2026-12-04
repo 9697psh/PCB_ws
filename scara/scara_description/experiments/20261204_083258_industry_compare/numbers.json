@@ -1,0 +1,170 @@
+{
+  "inputs": {
+    "mass_kg": 0.01,
+    "a_move_mps2": 42.77160000000001,
+    "a_move_g": 4.36,
+    "dp_run_kpa": 60.0,
+    "mu_dry": 0.5,
+    "mu_low": 0.3,
+    "eff_diameter_ratio": 0.8,
+    "smc_t_horizontal": 4.0
+  },
+  "required_N_S1": {
+    "weight": 0.0981,
+    "case1": 0.5258160000000001,
+    "case2_mu05": 0.9535320000000002,
+    "case2_mu03": 1.5238200000000004,
+    "case3_mu05": 1.0516320000000001
+  },
+  "configs": {
+    "two_cup": {
+      "cups_mm": [
+        5.0,
+        8.0
+      ],
+      "F_nominal_N": 4.194026192542374,
+      "F_eff80_N": 2.684176763227119,
+      "S_case2_mu05_nominal": 4.39841158193157,
+      "S_case2_mu05_eff": 2.814983412436204,
+      "S_case2_mu03_nominal": 2.752310766719411,
+      "S_case2_mu03_eff": 1.7614788907004229,
+      "smc_ratio_nominal": 42.75256057637486,
+      "smc_usable_N_t4": 1.0485065481355935,
+      "dp_for_S2_mu05_nominal_kpa": 27.28257639484066,
+      "dp_for_S2_mu05_eff_kpa": 42.629025616938534,
+      "a_max_S2_mu05_eff_g": 6.340409692219977,
+      "a_max_S2_mu03_eff_g": 3.804245815331986
+    },
+    "two_cup_a6": {
+      "cups_mm": [
+        6.0,
+        8.0
+      ],
+      "F_nominal_N": 4.71238898038469,
+      "F_eff80_N": 3.0159289474462017,
+      "S_case2_mu05_nominal": 4.94203548531637,
+      "S_case2_mu05_eff": 3.162902710602477,
+      "S_case2_mu03_nominal": 3.0924840075499,
+      "S_case2_mu03_eff": 1.979189764831936,
+      "smc_ratio_nominal": 48.03658491727512,
+      "smc_usable_N_t4": 1.1780972450961724,
+      "dp_for_S2_mu05_nominal_kpa": 24.28149299140819,
+      "dp_for_S2_mu05_eff_kpa": 37.93983279907529,
+      "a_max_S2_mu05_eff_g": 7.185853586764019,
+      "a_max_S2_mu03_eff_g": 4.311512152058411
+    },
+    "rp2040_only": {
+      "cups_mm": [
+        5.0
+      ],
+      "F_nominal_N": 1.1780972450961724,
+      "F_eff80_N": 0.7539822368615503,
+      "S_case2_mu05_nominal": 1.2355088713290925,
+      "S_case2_mu05_eff": 0.7907256776506192,
+      "S_case2_mu03_nominal": 0.773121001887475,
+      "S_case2_mu03_eff": 0.49479744120798397,
+      "smc_ratio_nominal": 12.00914622931878,
+      "smc_usable_N_t4": 0.2945243112740431,
+      "dp_for_S2_mu05_nominal_kpa": 97.12597196563276,
+      "dp_for_S2_mu05_eff_kpa": 151.7593311963012,
+      "a_max_S2_mu05_eff_g": 1.4214633966910049,
+      "a_max_S2_mu03_eff_g": 0.8528780380146028
+    },
+    "shield_only": {
+      "cups_mm": [
+        8.0
+      ],
+      "F_nominal_N": 3.015928947446201,
+      "F_eff80_N": 1.9301945263655689,
+      "S_case2_mu05_nominal": 3.1629027106024767,
+      "S_case2_mu05_eff": 2.0242577347855852,
+      "S_case2_mu03_nominal": 1.9791897648319359,
+      "S_case2_mu03_eff": 1.266681449492439,
+      "smc_ratio_nominal": 30.743414347056074,
+      "smc_usable_N_t4": 0.7539822368615503,
+      "dp_for_S2_mu05_nominal_kpa": 37.9398327990753,
+      "dp_for_S2_mu05_eff_kpa": 59.28098874855515,
+      "a_max_S2_mu05_eff_g": 4.418946295528972,
+      "a_max_S2_mu03_eff_g": 2.651367777317383
+    }
+  },
+  "results_used": [
+    {
+      "config": "two_cup",
+      "dp_kpa": 40,
+      "outcome": "slip",
+      "source": "20261204_081546_t4_scan_cupA5"
+    },
+    {
+      "config": "two_cup",
+      "dp_kpa": 50,
+      "outcome": "success",
+      "source": "20261204_081546_t4_scan_cupA5"
+    },
+    {
+      "config": "two_cup",
+      "dp_kpa": 60,
+      "outcome": "success",
+      "source": "20261204_081546_t4_scan_cupA5"
+    },
+    {
+      "config": "rp2040_only",
+      "dp_kpa": 40,
+      "outcome": "drop_move",
+      "source": "20261204_081546_t4_scan_cupA5"
+    },
+    {
+      "config": "rp2040_only",
+      "dp_kpa": 50,
+      "outcome": "drop_move",
+      "source": "20261204_081546_t4_scan_cupA5"
+    },
+    {
+      "config": "rp2040_only",
+      "dp_kpa": 60,
+      "outcome": "drop_move",
+      "source": "20261204_081546_t4_scan_cupA5"
+    },
+    {
+      "config": "two_cup_a6",
+      "dp_kpa": 60,
+      "outcome": "success",
+      "source": "sweep_main (2026-12-03, 이때 two_cup 이 Ø6)"
+    },
+    {
+      "config": "two_cup_a6",
+      "dp_kpa": 10,
+      "outcome": "drop_move",
+      "source": "sweep_main (2026-12-03, 이때 two_cup 이 Ø6)"
+    },
+    {
+      "config": "shield_only",
+      "dp_kpa": 60,
+      "outcome": "success",
+      "source": "sweep_main"
+    },
+    {
+      "config": "shield_only",
+      "dp_kpa": 10,
+      "outcome": "drop_move",
+      "source": "sweep_main"
+    }
+  ],
+  "literature_ijeee2025": [
+    {
+      "board": "SATA M.2",
+      "mass_g": 6,
+      "force_per_cup_N": 0.02943
+    },
+    {
+      "board": "mSATA",
+      "mass_g": 7,
+      "force_per_cup_N": 0.034335
+    },
+    {
+      "board": "SATA Slim",
+      "mass_g": 15,
+      "force_per_cup_N": 0.073575
+    }
+  ]
+}

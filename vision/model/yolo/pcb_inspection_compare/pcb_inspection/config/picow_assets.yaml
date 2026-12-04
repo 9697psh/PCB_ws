@@ -1,0 +1,213 @@
+# ============================================================
+# Pico W CAD 에셋 정답 정보 (PicoW_asset_2, 2026-11-30)
+#
+# 출처: STEP 형상 비교 (정상 모델과 솔리드별 부피 / 중심 / 회전 비교)
+#       + isaac_pcb_image/labels.csv 의 USD 부품 이름
+# 좌표: STEP 기준 mm, 기판 원점 (0,0) ~ (21,51), 기판 윗면 z = 0
+#       y+ = USB 쪽 (검사 사진 위쪽)
+#
+# 주의:
+# - 형상 비교로 얻은 값이며 Isaac 촬영 결과로 검증한 값이 아니다.
+# - 부품 클래스 / Slot 이름은 USD 이름과 위치로 추정 (CAD 담당 확인 필요)
+# - generate_dataset.py --variants 에 쓰려면 USD Prim 경로를 채워야 한다
+#   (prim: null 항목)
+# ============================================================
+
+pcb_type: pico_w
+source: PicoW_asset_2.zip
+validated: false
+
+# ------------------------------------------------------------
+# 1. 정상 보드 부품 (PicoW_normal.step)
+#    height_mm: 기판 윗면에서 부품 윗면까지
+#    rotation_period_deg: slots.py 회전 측정 규칙
+#      0 원형 / 90 정사각형 / 180 직사각형 / null 측정 불가
+# ------------------------------------------------------------
+components:
+  U_RF:
+    class: wireless_shield
+    usd_name: RF_SHIELD_PICOW
+    step_solids: [15]
+    center_mm: [10.5, 13.2]
+    size_mm: [12.0, 10.0]
+    height_mm: 1.70
+    rotation_period_deg: 180
+    prim: null
+  U_MCU:
+    class: rp2040
+    usd_name: RPI_RP2040
+    step_solids: [16]
+    center_mm: [10.5, 27.05]
+    size_mm: [7.0, 7.0]
+    height_mm: 0.95
+    rotation_period_deg: 90
+    prim: null
+  U_REG:
+    class: regulator
+    usd_name: RT-WDFN-14AL
+    step_solids: [17]
+    center_mm: [12.77, 40.09]
+    size_mm: [4.0, 3.0]
+    height_mm: 0.80
+    rotation_period_deg: 180
+    prim: null
+  Y1:
+    class: crystal
+    usd_name: XTAL320X250X100
+    step_solids: [23]
+    center_mm: [5.81, 20.59]
+    size_mm: [3.2, 2.5]
+    height_mm: 0.91
+    rotation_period_deg: 180
+    prim: null
+  J1:
+    class: usb
+    usd_name: FCI_10103594-0001LF
+    step_solids: [8, 9, 10, 11, 12, 13, 14]
+    center_mm: [10.5, 49.3]
+    size_mm: [8.0, 6.08]      # 기판 위쪽 끝에서 1.35 mm 돌출
+    height_mm: 2.70
+    rotation_period_deg: 180
+    prim: null
+  SW1:
+    class: button
+    usd_name: TONEPARTS_TP-1221U-K9K5325
+    step_solids: [22]
+    center_mm: [7.0, 39.0]
+    size_mm: [3.2, 4.24]
+    height_mm: 2.50
+    rotation_period_deg: 180
+    prim: null
+  LED1:
+    class: led
+    usd_name: null              # labels.csv에 이름 없음
+    step_solids: [3, 4, 5, 6, 7]
+    center_mm: [4.8, 46.2]
+    size_mm: [1.65, 0.73]
+    height_mm: 0.68
+    rotation_period_deg: 180
+    prim: null
+  D1:
+    class: diode                # 2단자 소형 부품 추정 (CAD 확인 필요)
+    usd_name: null
+    step_solids: [18, 19, 20, 21]
+    center_mm: [16.5, 44.4]
+    size_mm: [1.64, 2.70]
+    height_mm: 0.98
+    rotation_period_deg: 180
+    prim: null
+
+# ------------------------------------------------------------
+# 2. 변형 모델 정답
+#    defect_type: prepare_dataset 분류 (normal / missing / misaligned / broken)
+#    team_label: /vision/result 코드 (0 정상, 1 폐기, 2 수리-누락, 3 수리-조립)
+#    group_id: 같은 group은 train / val / test 한쪽에만 (데이터 누수 방지)
+#    rgb_visible: false → 색 사진만으로는 정상과 구분 불가
+#                 (RGB 비교 실험 학습에서 제외, 시험에는 포함)
+#    use: false → 정상과 형상 차이가 없어 사용하지 않음
+# ------------------------------------------------------------
+variants:
+
+  PicoW_normal: {defect_type: normal, team_label: 0, group_id: normal}
+
+  # ---------- 누락 (2) ----------
+  PicoW_missing1: {defect_type: missing, team_label: 2, group_id: missing1,
+                   defects: [{type: missing, slot: U_RF}]}
+  PicoW_missing2: {defect_type: missing, team_label: 2, group_id: missing2,
+                   defects: [{type: missing, slot: U_MCU}]}
+  PicoW_missing3: {defect_type: missing, team_label: 2, group_id: missing3,
+                   defects: [{type: missing, slot: SW1}]}
+  PicoW_missing4: {defect_type: missing, team_label: 2, group_id: missing4,
+                   defects: [{type: missing, slot: U_REG}]}
+  PicoW_missing5: {defect_type: missing, team_label: 2, group_id: missing5,
+                   defects: [{type: missing, slot: J1}]}
+  PicoW_missing6: {defect_type: missing, team_label: 2, group_id: missing6,
+                   defects: [{type: missing, slot: J1}, {type: missing, slot: U_RF}]}
+
+  # ---------- 조립불량 (3): 평면 안 어긋남 (색 사진으로 보임) ----------
+  PicoW_AssembleError1:
+    {defect_type: misaligned, team_label: 3, group_id: ae1_shield_rotate,
+     defects: [{type: rotation, slot: U_RF, rotation_deg: 40.0}]}
+  PicoW_AssembleError2:
+    {defect_type: misaligned, team_label: 3, group_id: ae2_mcu_shift,
+     defects: [{type: position_offset, slot: U_MCU, shift_mm: [-3.0, 0.0], rotation_deg: 25.0}]}
+  PicoW_AssembleError3:
+    {defect_type: misaligned, team_label: 3, group_id: ae3_usb_flip,
+     defects: [{type: position_offset, slot: J1, shift_mm: [-0.22, -49.2], rotation_deg: 180.0}],
+     note: "USB 외곽(솔리드 8)만 보드 아래쪽 끝으로 이동, 핀(9~14)은 제자리"}
+  PicoW_AssembleErrorMinor1:
+    {defect_type: misaligned, team_label: 3, group_id: minor_d1,
+     defects: [{type: position_offset, slot: D1, tilt_deg: 8.0}],
+     note: "윗면 표식(솔리드 20) y +1.7 mm 이동, 몸체 8도 기울어짐"}
+  PicoW_AssembleErrorMinor4:
+    {defect_type: misaligned, team_label: 3, group_id: minor_d1, rgb_visible: false,
+     defects: [{type: component_tilt, slot: D1, tilt_deg: 5.0}]}
+  PicoW_AssembleErrorMinor3:
+    {defect_type: misaligned, team_label: 3, group_id: minor_sw1, rgb_visible: false,
+     defects: [{type: component_tilt, slot: SW1, tilt_deg: 10.0, top_z_change_mm: -0.29}],
+     note: "기판 안으로 최대 0.84 mm 파고듦 (내려앉음)"}
+  PicoW_AssembleErrorMinor7:
+    {defect_type: misaligned, team_label: 3, group_id: minor_sw1,
+     defects: [{type: position_offset, slot: SW1, shift_mm: [-0.40, 0.0], tilt_deg: 5.0}]}
+  PicoW_AssembleErrorMinor5:
+    {defect_type: misaligned, team_label: 3, group_id: minor_mcu_tilt, rgb_visible: false,
+     defects: [{type: component_tilt, slot: U_MCU, tilt_deg: 5.0}]}
+  PicoW_AssembleErrorMinor2:
+    {defect_type: misaligned, team_label: 3, group_id: minor2, use: false,
+     note: "솔리드 24개 모두 정상과 같음 (형상 차이 없음)"}
+
+  # ---------- 조립불량 (3): 차폐 캔 기울기 (깊이로만 보임) ----------
+  # 같은 축의 ±각도는 거울상에 가까움 → 축별로 group (분할 누수 방지)
+# 앞뒤 기울기와 옆 기울기가 다른 분할에 들어가면 처음 보는 방향을 시험하게 됨
+  # 부품 중심을 축으로 회전 → 아래쪽 모서리가 기판 안으로 0.8~0.9 mm 파고듦
+  # 10도 4종은 파고든 부분이 잘려 캔 부피가 12~19% 줄어듦
+  PicoW_AssembleErrorMinor6:
+    {defect_type: misaligned, team_label: 3, group_id: shield_tilt_x, rgb_visible: false,
+     defects: [{type: component_tilt, slot: U_RF, tilt_deg: 5.0, axis: x}]}
+  PicoW_incline6_5deg:
+    {defect_type: misaligned, team_label: 3, group_id: shield_tilt_x, rgb_visible: false,
+     defects: [{type: component_tilt, slot: U_RF, tilt_deg: 5.0, axis: x}]}
+  PicoW_incline6_-5deg:
+    {defect_type: misaligned, team_label: 3, group_id: shield_tilt_x, rgb_visible: false,
+     defects: [{type: component_tilt, slot: U_RF, tilt_deg: -5.0, axis: x}]}
+  PicoW_incline6_side5deg:
+    {defect_type: misaligned, team_label: 3, group_id: shield_tilt_y, rgb_visible: false,
+     defects: [{type: component_tilt, slot: U_RF, tilt_deg: 5.0, axis: y}]}
+  PicoW_incline6_side-5deg:
+    {defect_type: misaligned, team_label: 3, group_id: shield_tilt_y, rgb_visible: false,
+     defects: [{type: component_tilt, slot: U_RF, tilt_deg: -5.0, axis: y}]}
+  PicoW_incline6_10deg:
+    {defect_type: misaligned, team_label: 3, group_id: shield_tilt_x, rgb_visible: false,
+     defects: [{type: component_tilt, slot: U_RF, tilt_deg: 10.0, axis: x}]}
+  PicoW_incline6_-10deg:
+    {defect_type: misaligned, team_label: 3, group_id: shield_tilt_x, rgb_visible: false,
+     defects: [{type: component_tilt, slot: U_RF, tilt_deg: -10.0, axis: x}]}
+  PicoW_incline6_side10deg:
+    {defect_type: misaligned, team_label: 3, group_id: shield_tilt_y,
+     defects: [{type: component_tilt, slot: U_RF, tilt_deg: 10.0, axis: y}],
+     note: "색 사진 차이 472 px (Isaac 측정) → 색 사진으로도 일부 보임"}
+  PicoW_incline6_side-10deg:
+    {defect_type: misaligned, team_label: 3, group_id: shield_tilt_y, rgb_visible: false,
+     defects: [{type: component_tilt, slot: U_RF, tilt_deg: -10.0, axis: y}]}
+
+  # ---------- 파손 (1, 폐기) ----------
+  PicoW_Break1: {defect_type: broken, team_label: 1, group_id: break1,
+                 note: "기판 코어가 둘로 나뉨 (큰 파손)"}
+  PicoW_Break2: {defect_type: broken, team_label: 1, group_id: break2,
+                 note: "기판 오른쪽 가장자리 약 1.7% 결손"}
+  PicoW_Break3: {defect_type: broken, team_label: 1, group_id: break3,
+                 note: "기판 약 9% 결손, LED 일부 손상"}
+  PicoW_Break4: {defect_type: broken, team_label: 1, group_id: break4,
+                 note: "기판 절반 결손, 차폐 캔 / RP2040 / 레귤레이터 / 크리스탈 없음"}
+  PicoW_Break5: {defect_type: broken, team_label: 1, group_id: break5,
+                 note: "기판 약 6% 결손"}
+  PicoW_BreakMinor1: {defect_type: broken, team_label: 1, group_id: minor_board_chip,
+                      note: "기판 모서리 0.17% 결손"}
+  PicoW_BreakMinor4: {defect_type: broken, team_label: 1, group_id: minor_board_chip,
+                      note: "기판 모서리 0.12% 결손"}
+  PicoW_BreakMinor2: {defect_type: broken, team_label: 1, group_id: minor_shield_chip,
+                      rgb_visible: false, note: "차폐 캔 모서리 0.7% 결손"}
+  PicoW_BreakMinor5: {defect_type: broken, team_label: 1, group_id: minor_usb_chip,
+                      rgb_visible: false, note: "USB 외곽 1.3% 결손 (Isaac 사진에서 차이 거의 없음)"}
+  PicoW_BreakMinor3: {defect_type: broken, team_label: 1, group_id: minor_break3, use: false,
+                      note: "솔리드 24개 모두 정상과 같음 (형상 차이 없음)"}

@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Epson 컨베이어 트래킹 방식 적용 결과</title>
+<style>
+@page { size: A4; margin: 16mm 16mm 18mm 16mm; }
+:root { --ink: #1d262c; --muted: #5b6870; --line: #d4dbdf; --accent: #c4532b; --pcb: #2f8a5c; --blue: #2f6f8f; --soft: #f2f5f6; }
+* { box-sizing: border-box; }
+body { font-family: "NanumGothic", "Noto Sans CJK KR", sans-serif; color: var(--ink); font-size: 10pt; line-height: 1.62; margin: 0; word-break: keep-all; }
+h1 { font-family: "NanumSquare", "NanumGothic", sans-serif; font-size: 21pt; margin: 0 0 4pt; letter-spacing: -0.3pt; }
+h2 { font-size: 13.5pt; margin: 18pt 0 6pt; padding-bottom: 3pt; border-bottom: 1.5pt solid var(--ink); break-after: avoid; }
+h2 .no { color: var(--accent); margin-right: 6pt; font-family: "NanumGothicCoding", monospace; }
+h3 { font-size: 11pt; margin: 11pt 0 4pt; break-after: avoid; }
+p { margin: 4pt 0; }
+.sub { color: var(--muted); font-size: 9.5pt; }
+.cover { border-bottom: 1pt solid var(--line); padding-bottom: 8pt; margin-bottom: 8pt; }
+.meta { display: flex; flex-wrap: wrap; gap: 2pt 16pt; color: var(--muted); font-size: 9pt; margin-top: 6pt; }
+.keybox { background: var(--soft); border-left: 3pt solid var(--accent); padding: 7pt 10pt; margin: 8pt 0; }
+.keybox p { margin: 3pt 0; }
+table { border-collapse: collapse; width: 100%; font-size: 9pt; margin: 5pt 0 7pt; break-inside: avoid; }
+th, td { border-bottom: 0.6pt solid var(--line); padding: 3.5pt 5pt; text-align: left; vertical-align: top; }
+th { background: var(--soft); font-weight: 700; color: #33424a; }
+td.n { font-family: "NanumGothicCoding", monospace; white-space: nowrap; }
+tr.best td { background: #eef6f1; }
+code, .mono { font-family: "NanumGothicCoding", monospace; font-size: 8.8pt; }
+pre { font-family: "NanumGothicCoding", monospace; font-size: 8.2pt; background: var(--soft); padding: 6pt 8pt; border-radius: 3pt; white-space: pre-wrap; margin: 4pt 0 6pt; line-height: 1.45; break-inside: avoid; }
+figure { margin: 6pt 0 9pt; break-inside: avoid; }
+figure img { width: 100%; display: block; border: 0.5pt solid var(--line); }
+figcaption { font-size: 8.6pt; color: var(--muted); margin-top: 3pt; }
+.two { display: flex; gap: 10pt; align-items: flex-start; }
+.two > * { flex: 1; min-width: 0; }
+ul, ol { margin: 3pt 0 5pt; padding-left: 15pt; }
+li { margin: 1.5pt 0; }
+.tag { display: inline-block; font-size: 7.8pt; padding: 0 4pt; border-radius: 2pt; background: #fde9e2; color: var(--accent); font-weight: 700; }
+.ok { color: var(--pcb); font-weight: 700; }
+.bad { color: var(--accent); font-weight: 700; }
+.pb { break-before: page; }
+svg text { font-family: "NanumGothic", sans-serif; }
+.small { font-size: 8.6pt; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="sub">SCARA 컨베이어 트래킹 셀 · 시뮬레이션 시험 보고서</div>
+  <h1>Epson 컨베이어 트래킹 방식 적용 결과</h1>
+  <div class="meta">
+    <span>작성일 2026-12-03</span>
+    <span>로봇 Epson GX4-A351 (시뮬레이션)</span>
+    <span>카메라 RealSense D455 (컬러)</span>
+    <span>그리퍼 2컵 흡착 (Surface Gripper)</span>
+    <span>환경 Isaac Sim 5.1 + ROS 2 Jazzy</span>
+  </div>
+</div>
+
+<h2><span class="no">1</span>요약</h2>
+<p>Epson 컨트롤러의 컨베이어 트래킹 기능(엔코더 래치 + <code>Cnv_QueAdd</code> 큐 + <code>Jump Cnv_QueGet</code> 따라가기)을 공식 예제 흐름 그대로 흉내 내는 에뮬레이터를 만들고, 기존에 쓰던 자체 방식(피커 노드)과 같은 조건에서 비교했습니다. 실제 장비용 SPEL+ 프로그램 초안도 함께 만들었습니다.</p>
+<div class="keybox">
+  <p><b>결과:</b> 60초 동안 PCB 29장을 투입했을 때 놓은 수는 <span class="ok">피커 노드 22장</span>, <span class="bad">Epson 예제 흐름 13장</span>, Epson + 비전 쪽 8번 평균 후 등록 16장이었습니다.</p>
+  <p><b>가장 큰 원인:</b> 큐에 들어가는 점의 정확도입니다. Epson 예제처럼 처음 검출을 바로 등록하면 오차가 최대 약 1 mm가 되어, 흡착 컵 A가 RP2040 칩 안에 들어갈 여유(±0.5 mm)를 자주 넘었습니다(밀봉 실패 11건).</p>
+  <p><b>두 번째 원인:</b> 시작 시점입니다. Epson 흐름은 부품이 집는 구역에 들어온 뒤에야 움직이기 시작해서, 미리 출발하는 피커 노드보다 사이클이 깁니다(중앙값 2.32 s 대 2.70~3.87 s).</p>
+  <p><b>실제 장비 권장:</b> 비전 쪽에서 여러 장을 평균해 시야 가운데에서 한 번만 등록하고, 컵 A를 지름 5 mm(여유 ±1.0 mm)로 바꾸는 것을 함께 검토해야 합니다.</p>
+</div>
+
+<h2><span class="no">2</span>Epson 컨베이어 트래킹 방식 (공식 문서에서 확인한 것)</h2>
+<p>출처는 Epson RC+ 8.0 User's Guide의 Conveyor Tracking 장(「Sample Program」, 「Conveyor Tracking with 6-Axis Robot」)과 제품 페이지입니다. 이 장의 내용은 <b>문서에서 직접 확인한 것만</b> 적었습니다.</p>
+<h3>2.1 구조: 태스크 두 개</h3>
+<ul>
+  <li><b>비전 태스크</b>(<code>ScanConveyorStrobed</code>): 부품을 찾아 큐에 넣습니다.</li>
+  <li><b>집기 태스크</b>(<code>PickParts</code>): 집는 구역에 들어온 부품을 큐에서 꺼내 따라가며 집습니다.</li>
+  <li><code>main</code>에서 <code>Xqt</code>로 두 태스크를 동시에 실행합니다.</li>
+</ul>
+<h3>2.2 비전 태스크: 촬영과 엔코더 래치를 출력 하나로</h3>
+<pre>trigger = 10             'Allocates pin10 of controller I/O
+VRun FindParts
+On trigger               'Turns ON the camera trigger and encoder latch I/O
+  ... (AcquireState = 3 까지 대기)
+For i = 1 to numFound
+  VGet FindParts.Parts.CameraXYU(i), found, x, y, u
+  Cnv_QueAdd 1, Cnv_Point(1, x, y)
+Next i
+Off trigger</pre>
+<p>출력 하나가 카메라 촬영과 엔코더 값 고정(래치)을 동시에 합니다. 그래서 "이 영상을 찍은 순간 벨트가 어디 있었는지"가 하드웨어로 정확히 맞습니다. 소프트웨어 트리거를 쓸 때는 <code>Cnv_Trigger 1</code>로 래치합니다.</p>
+<h3>2.3 집기 태스크</h3>
+<pre>Cnv_Mode 1,1
+WaitParts:
+Do
+  Wait Cnv_QueLen(1, CNV_QUELEN_PICKUPAREA) > 0
+  Jump Cnv_QueGet(1)
+  Wait 0.1        'The robot moves at the same speed as the conveyor for the Wait time
+  Jump P1
+  Cnv_QueRemove 1, 0
+Loop
+'오류 4406 (큐 데이터가 설정 구역 밖) -> Cnv_QueRemove 1, 0 : EResume WaitParts</pre>
+<ul>
+  <li><b><code>Cnv_QueGet</code>은 동작 명령 안에서만 따라갑니다.</b> <code>P1 = Cnv_QueGet(1)</code>로 변수에 넣은 뒤 <code>Jump P1</code>을 하면, 넣은 순간의 위치로 가서 따라가지 않습니다.</li>
+  <li><code>Wait</code> 동안 로봇은 벨트와 같은 속도로 따라갑니다. 이 시간에 흡착합니다.</li>
+  <li>하류 한계를 넘은 부품은 오류 4406이 나고, 큐에서 지운 뒤 다시 기다립니다.</li>
+  <li>6축 로봇은 <code>Jump3 Cnv_QueGet(1):Z(0):U(90):V(0):W(180)</code>처럼 자세를 함께 줍니다. SCARA 예제는 <code>Jump Cnv_QueGet(1)</code>입니다.</li>
+</ul>
+<h3>2.4 아직 확인하지 못한 것</h3>
+<p class="small">명령 전체 목록, 배선, 엔코더 설정, 비전 보정, 정확도 팁 페이지는 아직 읽지 못했습니다. 제품 페이지(일부만 읽힘)에는 지원 컨트롤러로 RC700A만 적혀 있었습니다. <b>보드 방향(u)을 큐와 함께 다루는 공식 방법도 확인하지 못했습니다.</b> 예제는 <code>Cnv_Point(1, x, y)</code>로 위치만 넣습니다.</p>
+
+<h2><span class="no">3</span>시뮬레이션에 적용한 방법</h2>
+<h3>3.1 전체 구조</h3>
+<figure>
+<svg viewBox="0 0 900 250" width="100%" role="img" aria-label="Isaac Sim 시뮬레이터가 영상과 래치 엔코더를 내고, 비전 노드가 PCB 자세를, Epson 에뮬레이터가 큐와 궤적 명령을 만든다">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d262c"/></marker>
+  <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c4532b"/></marker></defs>
+  <rect x="10" y="14" width="250" height="222" rx="8" fill="#f2f5f6" stroke="#d4dbdf" stroke-dasharray="5 4"/>
+  <text x="24" y="36" font-weight="700" font-size="14">Isaac Sim (실제 장비 자리)</text>
+  <rect x="28" y="50" width="214" height="34" rx="5" fill="#fff" stroke="#1d262c"/><text x="135" y="72" text-anchor="middle" font-size="13">RealSense D455 + 트리거</text>
+  <rect x="28" y="96" width="214" height="34" rx="5" fill="#fff" stroke="#1d262c"/><text x="135" y="118" text-anchor="middle" font-size="13">컨베이어 엔코더</text>
+  <rect x="28" y="142" width="214" height="34" rx="5" fill="#fff" stroke="#1d262c"/><text x="135" y="164" text-anchor="middle" font-size="13">로봇 컨트롤러 (궤적 실행)</text>
+  <rect x="28" y="188" width="214" height="34" rx="5" fill="#fff" stroke="#1d262c"/><text x="135" y="210" text-anchor="middle" font-size="13">흡착기 (컵 A·B)</text>
+  <rect x="380" y="44" width="170" height="46" rx="6" fill="#fff" stroke="#1d262c"/><text x="465" y="64" text-anchor="middle" font-size="13" font-weight="700">비전 노드</text><text x="465" y="81" text-anchor="middle" font-size="11" fill="#5b6870">vision_node.py</text>
+  <rect x="660" y="86" width="230" height="150" rx="8" fill="#fff" stroke="#c4532b" stroke-width="1.6"/>
+  <text x="775" y="118" text-anchor="middle" font-size="13" font-weight="700">Epson 에뮬레이터</text>
+  <text x="775" y="135" text-anchor="middle" font-size="11" fill="#5b6870">epson_cnv_node.py</text>
+  <text x="775" y="160" text-anchor="middle" font-size="11.5">큐 (Cnv_QueAdd / Get / Remove)</text>
+  <text x="775" y="178" text-anchor="middle" font-size="11.5">구역 대기 · 오류 4406</text>
+  <text x="775" y="196" text-anchor="middle" font-size="11.5">Jump Cnv_QueGet 따라가기</text>
+  <line x1="242" y1="67" x2="378" y2="67" stroke="#1d262c" stroke-width="1.4" marker-end="url(#a)"/><text x="310" y="60" text-anchor="middle" font-size="11">영상 · camera_info · TF</text>
+  <path d="M550,67 H610 V104 H658" fill="none" stroke="#1d262c" stroke-width="1.4" marker-end="url(#a)"/><text x="600" y="60" text-anchor="middle" font-size="11">PCB 자세 (촬영 시각)</text>
+  <path d="M242,108 H330 V122 H658" fill="none" stroke="#1d262c" stroke-width="1.4" marker-end="url(#a)"/><text x="480" y="115" text-anchor="middle" font-size="11">/conveyor/latch (촬영 순간 엔코더) · 엔코더</text>
+  <line x1="660" y1="160" x2="244" y2="160" stroke="#c4532b" stroke-width="1.4" marker-end="url(#b)"/><text x="450" y="153" text-anchor="middle" font-size="11" fill="#c4532b">시작 시각이 찍힌 관절 궤적</text>
+  <line x1="660" y1="206" x2="244" y2="206" stroke="#c4532b" stroke-width="1.4" marker-end="url(#b)"/><text x="450" y="199" text-anchor="middle" font-size="11" fill="#c4532b">흡착 켜기 / 끄기</text>
+</svg>
+<figcaption>그림 1. 시험 구성. 검은 화살표는 측정값, 주황 화살표는 명령입니다. 비전 노드와 Epson 에뮬레이터는 Isaac Sim 대신 실제 RealSense와 컨트롤러를 붙여도 같은 형식으로 동작하도록 만들었습니다.</figcaption>
+</figure>
+
+<h3>3.2 Epson 동작과의 대응</h3>
+<table>
+<tr><th style="width:36%">Epson (SPEL+)</th><th>에뮬레이터 (epson_cnv_node.py)</th></tr>
+<tr><td><code>On trigger</code> (촬영 + 엔코더 래치)</td><td>시뮬레이터가 촬영할 때마다 <code>/conveyor/latch</code>에 그 순간의 엔코더 값을 냅니다 (영상과 같은 시각).</td></tr>
+<tr><td><code>Cnv_QueAdd 1, Cnv_Point(1, x, y)</code></td><td>큐 위치 = 검출 x − 래치 엔코더 (벨트 좌표). 이미 큐에 있는 부품과 15 mm 안이면 같은 부품으로 보고 <b>거부</b>합니다(평균하지 않음).</td></tr>
+<tr><td><code>Wait Cnv_QueLen(1, CNV_QUELEN_PICKUPAREA) &gt; 0</code></td><td>집는 구역(x −0.24 ~ −0.03 m) 안에 부품이 생길 때까지 기다립니다.</td></tr>
+<tr><td><code>Jump Cnv_QueGet(1)</code> → <code>On</code> → <code>Wait</code></td><td>큐 맨 앞(가장 하류) 부품을 만날 시각을 계산해 벨트 속도로 도착하고, 따라가며 내려가 흡착합니다. 동작 계산은 피커 노드와 같은 코드입니다.</td></tr>
+<tr><td><code>Jump P1</code> (U = 트레이 각도)</td><td>보드 방향이 트레이 방향이 되는 자세로 놓습니다.</td></tr>
+<tr><td>오류 4406</td><td>내려가기·흡착·올라오기를 마치기 전에 하류 한계를 넘으면 큐에서 지우고 다음으로 넘어갑니다.</td></tr>
+</table>
+<p>추가로 <b><code>register_after</code> 옵션</b>을 넣었습니다. 비전 쪽에서 같은 부품을 N번 본 뒤 벨트 좌표로 평균해서 한 번만 등록하는 방식입니다. N = 1이면 공식 예제와 같습니다. 시야 끝까지 N번을 못 채우면 그때까지의 평균으로 등록합니다.</p>
+
+<h3>3.3 비교 대상: 피커 노드 (자체 방식)</h3>
+<ul>
+  <li>같은 PCB를 시야 전체에서 약 45번 보고 벨트 좌표로 평균합니다.</li>
+  <li>부품이 집는 구역에 <b>들어오기 전에</b> 만날 시각을 계산해 미리 출발합니다.</li>
+  <li>동작 계산(5차 궤적으로 벨트 속도 맞춰 도착, 따라가며 내려가기, 놓기)은 Epson 에뮬레이터와 같은 함수를 씁니다. 그래서 차이는 <b>"무엇을 언제 집는가"에서만</b> 생깁니다.</li>
+</ul>
+
+<h3>3.4 실제 장비용 SPEL+ 초안</h3>
+<p><code>spel/PickParts.prg</code>는 위 흐름을 SPEL+로 옮긴 초안입니다. 공식 예제의 두 태스크 구조를 따르고 다음을 더했습니다.</p>
+<ul>
+  <li><b>보드 각도:</b> 큐가 실제로 늘었을 때만 각도를 별도 배열에 보관합니다(중복 거부와 순서를 맞추기 위해).</li>
+  <li><b>흡착 확인:</b> 컵별 진공 스위치로 판정합니다. 한 컵만 붙으면 부품 누락 의심입니다.</li>
+  <li><b>방향 맞추기:</b> 트레이 방향에 맞춘 U로 놓습니다.</li>
+  <li><b>컨테이너 교체 대기</b></li>
+</ul>
+<p><span class="tag">미확인</span> 매뉴얼로 확인하지 못한 7곳은 <code>TODO(VERIFY)</code>로 표시했습니다. <b>실제 컨트롤러에서 돌려 본 적은 없습니다.</b></p>
+
+<h2><span class="no">4</span>시험 조건</h2>
+<table>
+<tr><th style="width:30%">항목</th><th>값</th></tr>
+<tr><td>시간 · 투입</td><td>시뮬레이션 60 s, 난수 시드 1 (세 방식 같은 PCB 투입 순서). 투입 간격 1.6~2.6 s, PCB 29장</td></tr>
+<tr><td>벨트</td><td>0.08 m/s (PhysX 표면 속도 컨베이어)</td></tr>
+<tr><td>카메라</td><td>RealSense D455 컬러 1280×800, 벨트 위 0.40 m 수직 하향, 0.1 s마다 촬영, 약 0.63 mm/화소</td></tr>
+<tr><td>그리퍼</td><td>2컵 흡착(컵 A Ø6 → RP2040 7×7 mm, 컵 B Ø8 → RF 실드 12×10 mm), 60 kPa, Surface Gripper. 흡착 순간 <b>밀봉 검사</b>: 컵 A 중심이 칩 중심에서 ±0.5 mm 안이어야 함</td></tr>
+<tr><td>로봇</td><td>GX4-A351 모델, 관절 속도·가속도 한도는 가정값, J3 처짐 측정 보정, J4 소프트 한계</td></tr>
+<tr><td>시험 폴더 (test_logs/)</td><td class="small">피커: <code>20261203_154545_ros_vacuum_60s_j4fix</code><br>Epson 예제: <code>20261203_162733_epson_emulator_vacuum_60s</code><br>Epson + 8번 평균: <code>20261203_163139_epson_emulator_register8_60s</code></td></tr>
+</table>
+<div class="two">
+<figure><img src="scene_epson.jpg"><figcaption>그림 2. Epson 에뮬레이터 시험 30초 장면. 왼쪽 기둥 끝이 D455, 빨간 선 두 줄 사이가 집는 구역입니다.</figcaption></figure>
+<figure style="flex:0.45"><img src="vision_epson.jpg"><figcaption>그림 3. 같은 시험의 비전 검출 영상(일부). 노란 상자 = 기판, 빨간 화살표 = USB 방향.</figcaption></figure>
+</div>
+
+<h2><span class="no">5</span>결과</h2>
+<table>
+<tr><th>방식</th><th>놓음</th><th>놓침</th><th>밀봉 실패</th><th>부분 흡착</th><th>분당 처리량</th><th>사이클 평균 / 중앙값</th><th>성공 흡착의 비전+예측 오차 (평균 / 최대)</th></tr>
+<tr class="best"><td>피커 노드 (45번 평균, 미리 계획)</td><td class="n">22</td><td class="n">2</td><td class="n">1</td><td class="n">0</td><td class="n">22.0</td><td class="n">2.39 / 2.32 s</td><td class="n">0.37 / 0.55 mm</td></tr>
+<tr><td>Epson 예제 흐름 (처음 검출 바로 등록)</td><td class="n">13</td><td class="n">11</td><td class="n">11</td><td class="n">0</td><td class="n">13.0</td><td class="n">4.24 / 3.87 s</td><td class="n">0.49 / 0.61 mm</td></tr>
+<tr><td>Epson + 8번 평균 후 등록</td><td class="n">16</td><td class="n">7</td><td class="n">4</td><td class="n">2*</td><td class="n">16.0</td><td class="n">3.32 / 2.70 s</td><td class="n">0.45 / 0.54 mm</td></tr>
+</table>
+<p class="small">* 부분 흡착은 에뮬레이터 노드가 센 값입니다(흡착 창 끝에 한 컵만 붙음). 놓침은 벨트 끝까지 간 PCB 수입니다. 밀봉 실패한 PCB는 놓고 지나가므로 대부분 놓침이 됩니다.</p>
+<figure><img src="fig_results.png"><figcaption>그림 4. 방식별 놓음·놓침·밀봉 실패 (60 s, PCB 29장 투입).</figcaption></figure>
+<figure><img src="fig_cycles.png"><figcaption>그림 5. 연속으로 놓은 두 장 사이 시간. 세로선은 중앙값입니다. 오른쪽 끝 점들은 컨테이너 교체를 기다린 경우입니다.</figcaption></figure>
+
+<h2><span class="no">6</span>원인 분석</h2>
+<h3>6.1 큐에 들어가는 점의 정확도 (가장 큰 원인)</h3>
+<figure><img src="fig_seal_offsets.png"><figcaption>그림 6. 흡착 순간 컵 A 중심의 위치 (RP2040 칩 중심 기준, 보드 좌표). 초록 점선 상자(±0.5 mm)가 밀봉 여유입니다. 파란 점 = 흡착 성공, 주황 × = 밀봉 실패.</figcaption></figure>
+<ul>
+  <li><b>피커 노드:</b> 점들이 상자 안에 고르게 퍼져 있고, 1건만 경계(dx +0.51 mm)를 넘었습니다.</li>
+  <li><b>Epson 예제 흐름:</b> 처음 검출 한 장은 PCB가 시야 가장자리에 막 들어온 순간입니다. 오차가 최대 약 1 mm로 커서 11건이 상자 밖으로 나갔습니다.</li>
+  <li><b>Epson + 8번 평균:</b> 오차가 줄었지만(밀봉 실패 4건), 평균한 8장도 모두 시야 앞쪽(가장자리)의 검출이라 피커 노드보다는 큽니다.</li>
+</ul>
+<p><b>모서리에 몰린 점들</b> <span class="tag">추정</span> Epson 두 방식의 점은 무작위로 퍼지지 않고 네 모서리 근처에 몰려 있습니다. PCB가 0/90/180/270°로 나오므로, <b>월드 기준으로 일정한 방향의 치우침</b>이 보드 기준으로 보면 네 방향으로 돌아 보이는 것으로 해석됩니다.</p>
+<p>가장 유력한 후보는 원근 효과입니다. 화소를 월드로 바꿀 때 쓰는 평면 높이(보드 윗면 추정값)가 실제 기판 높이와 조금 다르면, 카메라 중심에서 먼 시야 가장자리일수록 위치가 한쪽으로 밀립니다. 예를 들어 높이가 0.6 mm 틀리고 카메라 중심에서 0.2 m 떨어져 있으면, 카메라 높이 0.4 m에서 약 0.3 mm가 밀립니다. 피커 노드는 시야 전체(가장자리 양쪽)를 평균해서 이 치우침이 상쇄됩니다. <b>아직 따로 확인하지 않은 추정입니다.</b></p>
+
+<h3>6.2 시작 시점</h3>
+<p>Epson 흐름은 <code>Wait Cnv_QueLen(...PICKUPAREA) &gt; 0</code> 때문에, 부품이 집는 구역에 들어온 <b>뒤에</b> 계획을 시작합니다. 로봇이 도착할 때쯤 부품은 이미 구역 안쪽 깊이 들어와 있고, 내려가기·흡착·올라오기를 하는 동안 구역을 벗어날 여유가 줄어듭니다(오류 4406 1건). 피커 노드는 구역에 들어오는 순간 만나도록 미리 출발해서 사이클 중앙값이 2.32 s로 가장 짧습니다.</p>
+
+<h3>6.3 아직 원인을 모르는 것</h3>
+<ul>
+  <li><b>부분 흡착 2건</b>(Epson + 8번 평균): 컵 A는 Closed, 컵 B는 Closing 상태로 흡착 창이 끝났습니다.</li>
+  <li><b>들고 있는 동안 보드가 35 mm 밀린 1건</b>(같은 시험): 놓은 오차 최대 16.8 mm의 원인입니다. 앞서 고친 J4 감김과 같은 현상인지, 놓은 뒤 보드가 그리퍼를 따라 올라가는 현상(그리퍼 세션과 진단 중)과 관련 있는지 확인이 필요합니다.</li>
+</ul>
+
+<h2><span class="no">7</span>실제 장비 적용 권장 사항</h2>
+<ol>
+  <li><b>비전 쪽에서 평균한 뒤 시야 가운데에서 한 번만 등록합니다.</b> 각 촬영의 래치 엔코더로 벨트 좌표를 맞춰 여러 장을 평균하고, 부품이 시야 가운데를 지날 때 <code>Cnv_QueAdd</code>합니다. 시야 가장자리 한 장으로 등록하는 공식 예제 방식은 이 그리퍼의 밀봉 여유에 비해 부정확했습니다.</li>
+  <li><b>카메라 보정 시 투영 평면 높이를 실제 기판 윗면에 맞춥니다.</b> 6.1의 추정이 맞다면, 시야 가장자리 치우침의 주 원인입니다.</li>
+  <li><b>컵 A 지름 5 mm 검토</b>(그리퍼 세션 시험: 60 kPa에서 모든 동작 성공, 안전율 1.5 → 1.2): 밀봉 여유가 ±0.5 → ±1.0 mm가 됩니다.</li>
+  <li><b>미리 출발할 방법 검토:</b> <code>CNV_QUELEN_PICKUPAREA</code> 대신 상류 쪽 대기 위치로 먼저 이동해 두는 방식 등. 실제 SPEL+에서 가능한 방법은 매뉴얼 확인이 필요합니다.</li>
+</ol>
+<h3>7.1 실제 장비에서 확인할 것 (SPEL+ 초안의 TODO(VERIFY))</h3>
+<table>
+<tr><th style="width:5%">#</th><th>항목</th></tr>
+<tr><td>1</td><td>SCARA에서 큐 점에 <code>:U()</code>를 붙이는 문법 (가이드에는 6축 예제만 있음)</td></tr>
+<tr><td>2</td><td><code>Cnv_QueLen(CNV)</code>(구역 인자 없음)의 의미. 중복 거부 여부를 이 값의 증가로 판단함</td></tr>
+<tr><td>3</td><td>보드 각도(u)를 큐와 함께 다루는 공식 방법 (있으면 별도 배열이 필요 없음)</td></tr>
+<tr><td>4</td><td>I/O 번호: 트리거, 진공 밸브, 컵별 진공 스위치</td></tr>
+<tr><td>5</td><td>놓는 점 P10~P15 티칭 높이: 포켓 바닥 위 0.3 mm (눌러 넣으면 보드가 튕김)</td></tr>
+<tr><td>6</td><td>컨베이어 보정: 펄스/mm, 상류·하류 한계를 시뮬레이션의 집는 구역과 맞춤</td></tr>
+<tr><td>7</td><td>지원 컨트롤러와 옵션 라이선스 (제품 페이지에는 RC700A만 확인됨)</td></tr>
+</table>
+
+<h2><span class="no">8</span>한계와 다음 단계</h2>
+<ul>
+  <li><b>에뮬레이터는 Epson 컨트롤러 자체가 아닙니다.</b> 공식 예제에서 확인한 동작(래치, 큐, 구역, 4406, 따라가기)만 흉내 냈고, 컨트롤러 내부의 트래킹 제어 성능은 반영하지 못합니다.</li>
+  <li><b>시험은 각 방식 60 s 한 번씩입니다.</b> 시드를 바꿔 여러 번 돌려야 차이의 신뢰구간을 말할 수 있습니다.</li>
+  <li><b>가정값이 있습니다.</b> 관절 속도·가속도 한도는 가정값이고, 카메라 영상에 실제 잡음·노출 변화·렌즈 왜곡이 없습니다.</li>
+  <li><b>다음 단계:</b> ① 6.1 추정 확인(시야 위치별 검출 치우침 측정, 등록 위치를 시야 가운데로), ② 6.3의 원인 확인, ③ 컵 A 지름 5 mm 반영 후 같은 비교 다시 돌리기.</li>
+</ul>
+
+<h2><span class="no">9</span>부록</h2>
+<h3>9.1 파일</h3>
+<table class="small">
+<tr><th>파일 (~/scara_cell/)</th><th>내용</th></tr>
+<tr><td><code>ros/epson_cnv_node.py</code></td><td>Epson 컨베이어 트래킹 에뮬레이터 (<code>register_after</code> 옵션)</td></tr>
+<tr><td><code>ros/scara_picker_node.py</code></td><td>피커 노드. 동작 단위 <code>jump_track</code> / <code>jump_place</code>를 에뮬레이터와 함께 씀</td></tr>
+<tr><td><code>ros/sim_cell_ros.py</code></td><td>Isaac Sim 시뮬레이터 (<code>/conveyor/latch</code> 추가)</td></tr>
+<tr><td><code>spel/PickParts.prg</code>, <code>spel/README.md</code></td><td>실제 장비용 SPEL+ 초안과 확인할 점</td></tr>
+<tr><td><code>docs/epson_conveyor_tracking_notes.md</code></td><td>공식 문서 조사 메모</td></tr>
+<tr><td><code>test_logs/TEST_INDEX.md</code></td><td>모든 시험 목록. 각 시험 폴더에 명령, 설정, 그리퍼 파일 지문, 로그, 보고서, 사진</td></tr>
+</table>
+<h3>9.2 실행 방법</h3>
+<pre>~/scara_cell/ros/run_sim.sh                     # 터미널 1: 시뮬레이터
+~/scara_cell/ros/run_nodes.sh epson             # 터미널 2: 비전 + Epson 에뮬레이터
+PICKER=epson PICKER_ARGS="-p register_after:=8" ~/scara_cell/tools/run_test.sh 이름 ros --duration 60 --seed 1 --gripper vacuum</pre>
+<h3>9.3 출처</h3>
+<ul class="small">
+  <li>Epson RC+ 8.0 User's Guide, Conveyor Tracking – Sample Program: https://download.epson.biz/robots/us/data/html/UsersGuide/en/170/170-010/170-010-200.html</li>
+  <li>Conveyor Tracking with 6-Axis Robot: https://download.epson.biz/robots/us/data/html/UsersGuide/en/170/170-010/170-010-240.html</li>
+  <li>Epson Conveyor Tracking 제품 페이지: https://epson.com/For-Work/Robots/Integrated-Options/Epson-Conveyor-Tracking/p/R12NZ900AA-W</li>
+  <li>SPEL+ Language Reference (RC+ 8.0, RC700): https://download.epson.biz/robots/us/data/pdf/en/SPEL+Ref80_RC700.pdf</li>
+</ul>
+</body>
+</html>

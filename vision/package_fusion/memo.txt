@@ -1,0 +1,2 @@
+export ROS_DOMAIN_ID=130
+source /opt/ros/jazzy/setup.bash && source ~/vision/package_fusion/install/setup.bash && source ~/venvs/pcb/bin/activate && ros2 run pcb_inspection_ros inspection_node

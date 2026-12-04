@@ -1,0 +1,17 @@
+﻿datetime,pcb_id,label,label_name,confidence,patchcore_score,threshold,yolo_detections,labeled_image,process_ms
+2026-11-27 18:05:48.888,1,1,파손,0.778,1.9427,1.2486,,/home/rokey/vision/inspection_output/labeled/20261127/180548_888_pcb1_1_damaged.jpg,184.3
+2026-11-27 18:07:11.131,2,1,파손,0.941,2.8567,1.2486,broken(0.94),/home/rokey/vision/inspection_output/labeled/20261127/180711_131_pcb2_1_damaged.jpg,57.8
+2026-11-27 18:08:36.453,3,3,조립불량,0.937,2.5366,1.2486,misaligned(0.94),/home/rokey/vision/inspection_output/labeled/20261127/180836_453_pcb3_3_misassembled.jpg,45.8
+2026-11-27 18:09:59.600,4,1,파손,0.774,1.9334,1.2486,,/home/rokey/vision/inspection_output/labeled/20261127/180959_600_pcb4_1_damaged.jpg,56.8
+2026-11-27 18:11:21.150,5,1,파손,0.780,1.9477,1.2486,,/home/rokey/vision/inspection_output/labeled/20261127/181121_150_pcb5_1_damaged.jpg,106.3
+2026-11-27 18:23:01.944,1,3,조립불량,0.954,2.9408,1.2486,misaligned(0.95),/home/rokey/vision/inspection_output/labeled/20261127/182301_944_pcb1_3_misassembled.jpg,75.3
+2026-11-27 18:23:44.523,2,3,조립불량,0.323,1.2642,1.2486,misaligned(0.32),/home/rokey/vision/inspection_output/labeled/20261127/182344_523_pcb2_3_misassembled.jpg,109.1
+2026-11-27 18:24:25.024,3,3,조립불량,0.339,1.2851,1.2486,misaligned(0.34),/home/rokey/vision/inspection_output/labeled/20261127/182425_024_pcb3_3_misassembled.jpg,49.9
+2026-11-27 18:25:05.864,4,3,조립불량,0.332,1.2567,1.2486,misaligned(0.33),/home/rokey/vision/inspection_output/labeled/20261127/182505_864_pcb4_3_misassembled.jpg,45.5
+2026-11-27 18:25:47.300,5,1,파손,0.949,1.8443,1.2486,broken(0.95),/home/rokey/vision/inspection_output/labeled/20261127/182547_300_pcb5_1_damaged.jpg,94.5
+2026-11-27 18:26:28.815,6,1,파손,0.952,3.0613,1.2486,broken(0.95),/home/rokey/vision/inspection_output/labeled/20261127/182628_815_pcb6_1_damaged.jpg,89.4
+2026-11-27 18:27:10.600,7,1,파손,0.946,2.8121,1.2486,broken(0.95),/home/rokey/vision/inspection_output/labeled/20261127/182710_600_pcb7_1_damaged.jpg,52.4
+2026-11-27 18:27:52.686,8,3,조립불량,0.935,2.4833,1.2486,misaligned(0.94),/home/rokey/vision/inspection_output/labeled/20261127/182752_686_pcb8_3_misassembled.jpg,42.6
+2026-11-27 18:28:34.780,9,3,조립불량,0.352,1.2918,1.2486,misaligned(0.35),/home/rokey/vision/inspection_output/labeled/20261127/182834_780_pcb9_3_misassembled.jpg,81.7
+2026-11-27 18:29:34.130,10,0,정상,0.505,1.2358,1.2486,,/home/rokey/vision/inspection_output/labeled/20261127/182934_130_pcb10_0_normal.jpg,37.0
+2026-11-27 18:31:09.407,11,3,조립불량,0.347,1.2907,1.2486,misaligned(0.35),/home/rokey/vision/inspection_output/labeled/20261127/183109_407_pcb11_3_misassembled.jpg,52.1

@@ -1,0 +1,176 @@
+{
+ "panel_id": 303,
+ "image": "aoi_panel_303.png",
+ "depth": "aoi_panel_303.npy",
+ "image_size": [
+  1280,
+  960
+ ],
+ "source": "aoi_replicator",
+ "label_names": {
+  "0": "normal",
+  "1": "break",
+  "2": "missing",
+  "3": "assemble_error"
+ },
+ "camera": {
+  "prim": "/World/SMT/aoi_hood/Camera",
+  "to_panel_top_m": 0.25904,
+  "focal_px": 1954.665,
+  "focal_mm": 24.0,
+  "horizontal_aperture_mm": 20.955,
+  "mm_per_px": 0.13253
+ },
+ "depth_note": "float32 (세로 x 가로), m. 카메라 면에서 물체까지의 수직 거리. 잡힌 것이 없는 픽셀은 0",
+ "units": [
+  {
+   "unit": 0,
+   "row": 0,
+   "col": 0,
+   "board_id": "303-0",
+   "board": "PicoW_Break1",
+   "label": 1,
+   "class": "break",
+   "bbox_px": [
+    379.6,
+    504.3,
+    539.8,
+    889.8
+   ],
+   "center_px": [
+    459.6,
+    697.1
+   ]
+  },
+  {
+   "unit": 1,
+   "row": 0,
+   "col": 1,
+   "board_id": "303-1",
+   "board": "PicoW_normal",
+   "label": 0,
+   "class": "normal",
+   "bbox_px": [
+    553.2,
+    505.1,
+    713.3,
+    890.6
+   ],
+   "center_px": [
+    633.2,
+    697.9
+   ]
+  },
+  {
+   "unit": 2,
+   "row": 0,
+   "col": 2,
+   "board_id": "303-2",
+   "board": "PicoW_normal",
+   "label": 0,
+   "class": "normal",
+   "bbox_px": [
+    726.7,
+    505.9,
+    886.9,
+    891.4
+   ],
+   "center_px": [
+    806.8,
+    698.6
+   ]
+  },
+  {
+   "unit": 3,
+   "row": 1,
+   "col": 0,
+   "board_id": "303-3",
+   "board": "PicoW_incline6_5deg",
+   "label": 3,
+   "class": "assemble_error",
+   "bbox_px": [
+    381.6,
+    59.0,
+    541.9,
+    444.6
+   ],
+   "center_px": [
+    461.7,
+    251.8
+   ]
+  },
+  {
+   "unit": 4,
+   "row": 1,
+   "col": 1,
+   "board_id": "303-4",
+   "board": "PicoW_normal",
+   "label": 0,
+   "class": "normal",
+   "bbox_px": [
+    555.2,
+    59.8,
+    715.4,
+    445.4
+   ],
+   "center_px": [
+    635.3,
+    252.6
+   ]
+  },
+  {
+   "unit": 5,
+   "row": 1,
+   "col": 2,
+   "board_id": "303-5",
+   "board": "PicoW_missing4",
+   "label": 2,
+   "class": "missing",
+   "bbox_px": [
+    728.7,
+    60.6,
+    889.0,
+    446.2
+   ],
+   "center_px": [
+    808.8,
+    253.4
+   ]
+  }
+ ],
+ "panel_offset_mm": [
+  -0.761,
+  0.633
+ ],
+ "panel_yaw_deg": -0.263,
+ "light_intensity": [
+  21876.4,
+  25519.3
+ ],
+ "light_color": [
+  [
+   0.98,
+   0.944,
+   0.96
+  ],
+  [
+   0.948,
+   0.999,
+   0.932
+  ]
+ ],
+ "converted_from": {
+  "folder": "/tmp/claude-1000/-home-rokey-share/63fce9ca-2ec0-4562-b3f7-f71db5e6805a/scratchpad/src_301_500",
+  "size": [
+   1920,
+   1080
+  ],
+  "crop_xywh": [
+   240,
+   0,
+   1440,
+   1080
+  ],
+  "scale": 0.888889
+ }
+}

@@ -1,0 +1,93 @@
+# pcb_inspector 기준값 (설계 문서: ~/Desktop/pcb_ws/isaac/picow_cell/docs/pcb_inspector_algorithm.pdf)
+# 코드에는 숫자를 두지 않고 모두 여기서 읽는다.
+# validated: false = 합성 데이터(정답 JSON)로 보정하기 전 초기값. 실험 결과를 보고 고친다.
+version: 1
+validated: false
+
+# ─── [0] 정렬 (기준 사진 템플릿 매칭 + 배경 맞추기. 패키지 노드와 같은 방식) ───
+align:
+  max_shift_px: 40          # 기준 위치에서 위아래좌우 몇 px 까지 찾는가
+  min_match: 0.6            # 일치도가 이보다 낮으면 옮기지 않고 경고
+  board_margin_px: 10       # 배경 맞추기에서 남길 보드 둘레 여유
+  green: {g_min: 50, over_r: 12, over_b: 12}   # 초록 보드 픽셀 (cell 의 detect_board 와 같은 기준)
+
+# ─── [1] 1차 판독: PatchCore 관문 ───
+gate:
+  patchcore_threshold: null # null = 체크포인트에 저장된 임계값 사용
+  level: 1.0                # gate = max(s_rgb, s_geo) >= level 이면 불량 의심
+  s_rgb_ng: 2.0             # s_rgb(= 점수/임계값) 가 이 값이면 미지 이상 점수 100
+  geo_tolerance_mm: 0.05    # s_geo = 부품 영역 |ΔH| 강건 최대값 / 이 값
+  safety:                   # 관문이 정상이어도 항상 하는 검사 (초록 보드 면적 / 기준 보드 면적)
+    # 정상 107 장 (PatchCore 학습·검증용, 시험셋 아님) 측정: 0.9977 ~ 1.0194 (calibrate_area.py, 2026-11-30)
+    board_area_ratio_min: 0.98   # 이보다 작으면 파손(조각 떨어짐) 의심
+    board_area_ratio_max: 1.025  # 이보다 크면 누락 의심 (부품이 빠지면 밑의 초록 기판이 드러난다)
+
+# ─── [2] 증거: YOLO ───
+yolo:
+  conf: 0.25                # 이 이상만 불량 증거로 쓴다
+  record_conf: 0.10         # 이 이상은 "약한 검출"로 기록만 (판정에는 안 씀)
+
+# ─── [3] 측정값 → 점수: [x_ok, x_ng]  (s = 100 × clip((x − x_ok)/(x_ng − x_ok), 0, 1)) ───
+measure:
+  offset_mm: [0.10, 0.50]
+  rotation_deg: [1.0, 5.0]
+  lift_mm: [0.05, 0.50]
+  tilt_deg: [0.5, 5.0]
+  bow_pct: [0.30, 0.75]
+  twist_pct: [0.30, 0.75]
+  damage_area_ratio: [0.001, 0.02]   # 손상 면적 / 보드 면적
+  crack_length_mm: [0.5, 3.0]
+  board_area_loss: [0.02, 0.06]      # 1 − (보드 면적 / 기준 보드 면적). x_ok = 정상 잡음 최대 0.0194 (calibrate_area.py),
+                                     # x_ng = 잡음의 3 배 (판단값). 잡음 안쪽 손실은 '크기를 못 잼'으로 본다
+
+# 부품 중요도 (누락에만 곱한다). 슬롯 표가 없을 때는 누락 영역 크기로 등급을 추정한다
+component_weight: {A: 1.0, B: 0.6, C: 0.3}
+component_class_by_area_mm2:          # 슬롯 표 없을 때: 누락 박스 면적(mm²) → 등급
+  A: 20.0                             # 이 이상 = IC 크기 (RP2040 7×7 mm 등)
+  B: 4.0                              # 이 이상 = 버튼·LED 크기
+location_weight: {through_edge: 1.5, on_component: 1.5, bare: 1.0}
+edge_touch_px: 6                      # 손상 박스가 보드 가장자리에서 이만큼 안이면 "가장자리 관통"
+
+# ─── [4] 등급 (IPC-A-610 개념) ───
+grade:
+  acceptable_max: 20
+  indicator_max: 40
+
+# ─── [5] 처분 (IPC-7711/7721 개념 + 비용 모델) ───
+repair:
+  board_value: 6.0          # 보드 값 (단위: 수리비와 같은 상대 단위)
+  alpha: 0.5                # E_repair > alpha × board_value 이면 폐기
+  max_actions: 4            # 수리 행동이 이보다 많으면 폐기 (반복 가열로 신뢰성 저하)
+  actions:                  # 수리 행동: 비용 c, 성공률 p
+    reflow:        {cost: 0.5, p: 0.95}   # 재납땜 (이탈·회전·들뜸)
+    place_passive: {cost: 0.5, p: 0.95}   # 수동 소자 장착
+    place_part:    {cost: 1.0, p: 0.90}   # 버튼·LED 장착
+    place_ic:      {cost: 2.5, p: 0.80}   # IC 장착
+    replace_part:  {cost: 2.5, p: 0.75}   # 부품 교체 (부품 자체 손상)
+    board_patch:   {cost: 2.0, p: 0.60}   # 빈 기판의 작은 손상 보수 (가장자리·부품 영역이면 거부권으로 폐기)
+  veto:                     # 하나라도 걸리면 바로 폐기
+    warp_pct: 0.75          # bow 또는 twist 가 이 이상
+    missing_count: 4        # 누락 부품 수가 이 이상
+    break_through_edge: true     # 기판 손상이 가장자리를 관통
+    break_on_component: true     # 기판 손상이 부품 영역에 걸림
+    break_area_loss: 0.03        # 보드 면적 손실이 이 이상
+
+recheck:
+  anomaly_only_min: 60      # 설명되는 불량 없이 미지 이상 점수가 이 이상이면 재검사
+  min_conf: 0.40            # 대표 불량 신뢰도가 이보다 낮으면 재검사
+
+# ⑦ 임시 라벨 (팀 규약 v0.3.1 PcbResult)
+label: {normal: 0, break: 1, missing: 2, assembly: 3}
+recheck_label: 1            # 범주를 모르는 재검사는 기존 노드처럼 1 (파손) 로 보낸다
+
+# ─── zoom RGB-D 파이프라인 (rgbd_inspector.py) ───
+zoom:
+  golden_tolerance_px: 3        # 정상 높이 지도를 위·아래로 이만큼 넓혀 비교 (정렬 잔차 흡수, 0.18 mm)
+  depth_tol_mm: 0.05            # ΔH 가 이보다 크면 덩어리로 본다
+  blob_min_area_mm2: 0.3        # 이보다 작은 덩어리는 버린다
+  geo_gate_scale: 2.0           # s_geo = 덩어리 최대 |ΔH| / depth_tol / 이 값 (1.0 이상이면 의심 → 0.1 mm)
+  seg_imgsz: 960
+  seg_conf: 0.25                # 이 이상만 "세그로 있음"
+  seg_record_conf: 0.10
+  slot_search_mm: 1.5           # 슬롯 중심에서 이보다 멀리 떨어진 마스크는 그 슬롯의 부품으로 보지 않는다
+  seg_trust_conf: 0.80          # 이 이상인 세그 검출은 깊이로 높이가 안 나와도 "있음" (가라앉음·크게 기울어짐으로 본다)

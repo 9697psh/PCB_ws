@@ -1,0 +1,1 @@
+cell copy of ~/scara_cell (instrumented: DIAG/WATCH), SCARA_DESC_DIR=~/scara_description, run_scara_cell.py --headless --duration {20,60} --seed 1 --vision gt

@@ -1,0 +1,1021 @@
+{
+  "summary": {
+    "sim_time_s": 60.0,
+    "wall_time_s": 21.7,
+    "spawned": 30,
+    "placed": 25,
+    "missed": 0,
+    "grip_fail": 0,
+    "exchanges": 4,
+    "throughput_per_min": 25.0,
+    "cycle_mean_s": 2.084,
+    "pick_mean_s": 1.384,
+    "vision_err_max_mm": 0.16,
+    "vision_yaw_err_max_deg": 0.05,
+    "place_xy_err_max_mm": 0.02,
+    "place_yaw_err_max_deg": 0.01,
+    "gripper": "vacuum",
+    "vacuum_kpa": 60.0,
+    "lip_gap_mm_range": [
+      0.23,
+      0.231
+    ],
+    "j3_comp_final_mm": 0.1587,
+    "j3_sag_samples": 12,
+    "release_gap_mm_range": [
+      0.291,
+      0.291
+    ],
+    "release_board_err_max_mm": 0.03,
+    "hold_drift_max_mm": 0.0306,
+    "camera_shots": 600,
+    "vision_ms_mean": null
+  },
+  "rows": [
+    {
+      "pcb": 0,
+      "slot": 0,
+      "spawn_yaw_deg": 103.5,
+      "vision_err_mm": 0.1,
+      "vision_yaw_err_deg": -0.01,
+      "grip_err_mm": 0.1,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 6.725,
+      "pick_to_release_s": 7.567,
+      "cycle_s": null,
+      "settle_err_place_mm": 0.0,
+      "release": {
+        "board_err_xy_mm": 0.002,
+        "board_err_yaw_deg": -0.0,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.063,
+        "tcp_vz_mmps": 18.232,
+        "joint_err": [
+          -1e-05,
+          1e-05,
+          0.00017,
+          0.0
+        ],
+        "hold_drift_mm": 0.0045,
+        "hold_drift_z_mm": 0.0022,
+        "hold_drift_deg": 0.0042,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 6.9,
+      "t_release": 7.867,
+      "check": {
+        "xy_err_mm": 0.0,
+        "yaw_err_deg": -0.0,
+        "z_err_mm": -0.01
+      }
+    },
+    {
+      "pcb": 1,
+      "slot": 1,
+      "spawn_yaw_deg": 171.4,
+      "vision_err_mm": 0.07,
+      "vision_yaw_err_deg": 0.01,
+      "grip_err_mm": 0.08,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 1.567,
+      "pick_to_release_s": 2.275,
+      "cycle_s": 2.425,
+      "settle_err_place_mm": 0.0,
+      "release": {
+        "board_err_xy_mm": 0.002,
+        "board_err_yaw_deg": 0.001,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.055,
+        "tcp_vz_mmps": 18.232,
+        "joint_err": [
+          -1e-05,
+          2e-05,
+          0.00017,
+          0.0
+        ],
+        "hold_drift_mm": 0.0089,
+        "hold_drift_z_mm": 0.0022,
+        "hold_drift_deg": 0.0066,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 9.458,
+      "t_release": 10.292,
+      "check": {
+        "xy_err_mm": 0.0,
+        "yaw_err_deg": 0.0,
+        "z_err_mm": -0.01
+      }
+    },
+    {
+      "pcb": 2,
+      "slot": 2,
+      "spawn_yaw_deg": 175.9,
+      "vision_err_mm": 0.14,
+      "vision_yaw_err_deg": 0.0,
+      "grip_err_mm": 0.16,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 0.867,
+      "pick_to_release_s": 1.517,
+      "cycle_s": 1.667,
+      "settle_err_place_mm": 0.01,
+      "release": {
+        "board_err_xy_mm": 0.01,
+        "board_err_yaw_deg": 0.004,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.314,
+        "tcp_vz_mmps": 18.235,
+        "joint_err": [
+          1e-05,
+          6e-05,
+          0.00017,
+          1e-05
+        ],
+        "hold_drift_mm": 0.0148,
+        "hold_drift_z_mm": 0.0023,
+        "hold_drift_deg": 0.009,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 11.183,
+      "t_release": 11.958,
+      "check": {
+        "xy_err_mm": 0.01,
+        "yaw_err_deg": 0.0,
+        "z_err_mm": -0.01
+      }
+    },
+    {
+      "pcb": 3,
+      "slot": 3,
+      "spawn_yaw_deg": 182.5,
+      "vision_err_mm": 0.07,
+      "vision_yaw_err_deg": -0.0,
+      "grip_err_mm": 0.09,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 0.892,
+      "pick_to_release_s": 1.825,
+      "cycle_s": 1.975,
+      "settle_err_place_mm": 0.0,
+      "release": {
+        "board_err_xy_mm": 0.001,
+        "board_err_yaw_deg": 0.001,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.026,
+        "tcp_vz_mmps": 18.232,
+        "joint_err": [
+          -0.0,
+          1e-05,
+          0.00017,
+          0.0
+        ],
+        "hold_drift_mm": 0.0038,
+        "hold_drift_z_mm": 0.0022,
+        "hold_drift_deg": 0.0042,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 12.875,
+      "t_release": 13.933,
+      "check": {
+        "xy_err_mm": 0.0,
+        "yaw_err_deg": 0.0,
+        "z_err_mm": -0.01
+      }
+    },
+    {
+      "pcb": 4,
+      "slot": 4,
+      "spawn_yaw_deg": 101.6,
+      "vision_err_mm": 0.11,
+      "vision_yaw_err_deg": -0.05,
+      "grip_err_mm": 0.12,
+      "lip_gap_mm": 0.23,
+      "j3_sag_mm": 0.162,
+      "pick_s": 1.008,
+      "pick_to_release_s": 1.8,
+      "cycle_s": 1.95,
+      "settle_err_place_mm": 0.01,
+      "release": {
+        "board_err_xy_mm": 0.006,
+        "board_err_yaw_deg": 0.003,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.148,
+        "tcp_vz_mmps": 18.232,
+        "joint_err": [
+          1e-05,
+          4e-05,
+          0.00017,
+          1e-05
+        ],
+        "hold_drift_mm": 0.0094,
+        "hold_drift_z_mm": 0.0022,
+        "hold_drift_deg": 0.0066,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 14.967,
+      "t_release": 15.883,
+      "check": {
+        "xy_err_mm": 0.01,
+        "yaw_err_deg": 0.0,
+        "z_err_mm": -0.02
+      }
+    },
+    {
+      "pcb": 5,
+      "slot": 5,
+      "spawn_yaw_deg": 268.4,
+      "vision_err_mm": 0.16,
+      "vision_yaw_err_deg": 0.0,
+      "grip_err_mm": 0.17,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 1.017,
+      "pick_to_release_s": 1.725,
+      "cycle_s": 1.875,
+      "settle_err_place_mm": 0.03,
+      "release": {
+        "board_err_xy_mm": 0.025,
+        "board_err_yaw_deg": 0.009,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.857,
+        "tcp_vz_mmps": 18.232,
+        "joint_err": [
+          4e-05,
+          0.00011,
+          0.00017,
+          1e-05
+        ],
+        "hold_drift_mm": 0.0164,
+        "hold_drift_z_mm": 0.0022,
+        "hold_drift_deg": 0.01,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 16.925,
+      "t_release": 17.758,
+      "check": {
+        "xy_err_mm": 0.02,
+        "yaw_err_deg": 0.01,
+        "z_err_mm": -0.01
+      }
+    },
+    {
+      "pcb": 6,
+      "slot": 0,
+      "spawn_yaw_deg": 7.7,
+      "vision_err_mm": 0.04,
+      "vision_yaw_err_deg": 0.02,
+      "grip_err_mm": 0.02,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 1.175,
+      "pick_to_release_s": 2.067,
+      "cycle_s": 2.217,
+      "settle_err_place_mm": 0.0,
+      "release": {
+        "board_err_xy_mm": 0.003,
+        "board_err_yaw_deg": -0.0,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.086,
+        "tcp_vz_mmps": 18.232,
+        "joint_err": [
+          -1e-05,
+          1e-05,
+          0.00017,
+          -0.0
+        ],
+        "hold_drift_mm": 0.008,
+        "hold_drift_z_mm": 0.0023,
+        "hold_drift_deg": 0.0092,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 18.958,
+      "t_release": 19.975,
+      "check": {
+        "xy_err_mm": 0.0,
+        "yaw_err_deg": -0.0,
+        "z_err_mm": -0.01
+      }
+    },
+    {
+      "pcb": 7,
+      "slot": 1,
+      "spawn_yaw_deg": 283.0,
+      "vision_err_mm": 0.12,
+      "vision_yaw_err_deg": -0.01,
+      "grip_err_mm": 0.12,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 0.975,
+      "pick_to_release_s": 1.717,
+      "cycle_s": 1.867,
+      "settle_err_place_mm": 0.0,
+      "release": {
+        "board_err_xy_mm": 0.002,
+        "board_err_yaw_deg": 0.0,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.055,
+        "tcp_vz_mmps": 18.235,
+        "joint_err": [
+          -1e-05,
+          2e-05,
+          0.00017,
+          0.0
+        ],
+        "hold_drift_mm": 0.0084,
+        "hold_drift_z_mm": 0.0022,
+        "hold_drift_deg": 0.0079,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 20.975,
+      "t_release": 21.842,
+      "check": {
+        "xy_err_mm": 0.0,
+        "yaw_err_deg": 0.0,
+        "z_err_mm": -0.01
+      }
+    },
+    {
+      "pcb": 8,
+      "slot": 2,
+      "spawn_yaw_deg": 92.4,
+      "vision_err_mm": 0.02,
+      "vision_yaw_err_deg": -0.01,
+      "grip_err_mm": 0.01,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 1.158,
+      "pick_to_release_s": 1.833,
+      "cycle_s": 1.983,
+      "settle_err_place_mm": 0.01,
+      "release": {
+        "board_err_xy_mm": 0.011,
+        "board_err_yaw_deg": 0.005,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.284,
+        "tcp_vz_mmps": 18.232,
+        "joint_err": [
+          1e-05,
+          6e-05,
+          0.00017,
+          1e-05
+        ],
+        "hold_drift_mm": 0.0093,
+        "hold_drift_z_mm": 0.0022,
+        "hold_drift_deg": 0.0064,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 23.025,
+      "t_release": 23.825,
+      "check": {
+        "xy_err_mm": 0.01,
+        "yaw_err_deg": 0.01,
+        "z_err_mm": -0.01
+      }
+    },
+    {
+      "pcb": 9,
+      "slot": 3,
+      "spawn_yaw_deg": 256.1,
+      "vision_err_mm": 0.06,
+      "vision_yaw_err_deg": -0.0,
+      "grip_err_mm": 0.08,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 1.2,
+      "pick_to_release_s": 2.05,
+      "cycle_s": 2.2,
+      "settle_err_place_mm": 0.0,
+      "release": {
+        "board_err_xy_mm": 0.002,
+        "board_err_yaw_deg": 0.0,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.031,
+        "tcp_vz_mmps": 18.232,
+        "joint_err": [
+          -0.0,
+          1e-05,
+          0.00017,
+          0.0
+        ],
+        "hold_drift_mm": 0.0098,
+        "hold_drift_z_mm": 0.0022,
+        "hold_drift_deg": 0.0076,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 25.05,
+      "t_release": 26.025,
+      "check": {
+        "xy_err_mm": 0.0,
+        "yaw_err_deg": 0.0,
+        "z_err_mm": -0.01
+      }
+    },
+    {
+      "pcb": 10,
+      "slot": 4,
+      "spawn_yaw_deg": 191.1,
+      "vision_err_mm": 0.06,
+      "vision_yaw_err_deg": -0.01,
+      "grip_err_mm": 0.08,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 1.358,
+      "pick_to_release_s": 2.192,
+      "cycle_s": 2.342,
+      "settle_err_place_mm": 0.0,
+      "release": {
+        "board_err_xy_mm": 0.004,
+        "board_err_yaw_deg": 0.002,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.118,
+        "tcp_vz_mmps": 18.228,
+        "joint_err": [
+          0.0,
+          3e-05,
+          0.00017,
+          1e-05
+        ],
+        "hold_drift_mm": 0.0064,
+        "hold_drift_z_mm": 0.0023,
+        "hold_drift_deg": 0.005,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 27.408,
+      "t_release": 28.367,
+      "check": {
+        "xy_err_mm": 0.0,
+        "yaw_err_deg": 0.0,
+        "z_err_mm": -0.01
+      }
+    },
+    {
+      "pcb": 11,
+      "slot": 5,
+      "spawn_yaw_deg": 12.9,
+      "vision_err_mm": 0.11,
+      "vision_yaw_err_deg": 0.0,
+      "grip_err_mm": 0.13,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 1.267,
+      "pick_to_release_s": 1.983,
+      "cycle_s": 2.133,
+      "settle_err_place_mm": 0.02,
+      "release": {
+        "board_err_xy_mm": 0.023,
+        "board_err_yaw_deg": 0.008,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.81,
+        "tcp_vz_mmps": 18.232,
+        "joint_err": [
+          3e-05,
+          0.0001,
+          0.00017,
+          0.0
+        ],
+        "hold_drift_mm": 0.0125,
+        "hold_drift_z_mm": 0.0023,
+        "hold_drift_deg": 0.009,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 29.658,
+      "t_release": 30.5,
+      "check": {
+        "xy_err_mm": 0.02,
+        "yaw_err_deg": 0.01,
+        "z_err_mm": -0.01
+      }
+    },
+    {
+      "pcb": 12,
+      "slot": 0,
+      "spawn_yaw_deg": 1.8,
+      "vision_err_mm": 0.06,
+      "vision_yaw_err_deg": 0.02,
+      "grip_err_mm": 0.04,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 1.158,
+      "pick_to_release_s": 2.117,
+      "cycle_s": 2.267,
+      "settle_err_place_mm": 0.0,
+      "release": {
+        "board_err_xy_mm": 0.003,
+        "board_err_yaw_deg": -0.001,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.086,
+        "tcp_vz_mmps": 18.232,
+        "joint_err": [
+          -1e-05,
+          1e-05,
+          0.00017,
+          -0.0
+        ],
+        "hold_drift_mm": 0.0078,
+        "hold_drift_z_mm": 0.0022,
+        "hold_drift_deg": 0.0093,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 31.683,
+      "t_release": 32.767,
+      "check": {
+        "xy_err_mm": 0.0,
+        "yaw_err_deg": -0.0,
+        "z_err_mm": -0.01
+      }
+    },
+    {
+      "pcb": 13,
+      "slot": 1,
+      "spawn_yaw_deg": 99.4,
+      "vision_err_mm": 0.1,
+      "vision_yaw_err_deg": -0.0,
+      "grip_err_mm": 0.11,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 1.175,
+      "pick_to_release_s": 1.908,
+      "cycle_s": 2.058,
+      "settle_err_place_mm": 0.0,
+      "release": {
+        "board_err_xy_mm": 0.002,
+        "board_err_yaw_deg": 0.001,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.047,
+        "tcp_vz_mmps": 18.232,
+        "joint_err": [
+          -1e-05,
+          1e-05,
+          0.00017,
+          1e-05
+        ],
+        "hold_drift_mm": 0.0059,
+        "hold_drift_z_mm": 0.0022,
+        "hold_drift_deg": 0.0053,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 33.967,
+      "t_release": 34.825,
+      "check": {
+        "xy_err_mm": 0.0,
+        "yaw_err_deg": 0.0,
+        "z_err_mm": -0.01
+      }
+    },
+    {
+      "pcb": 14,
+      "slot": 2,
+      "spawn_yaw_deg": 186.2,
+      "vision_err_mm": 0.04,
+      "vision_yaw_err_deg": -0.02,
+      "grip_err_mm": 0.05,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 0.917,
+      "pick_to_release_s": 1.575,
+      "cycle_s": 1.725,
+      "settle_err_place_mm": 0.01,
+      "release": {
+        "board_err_xy_mm": 0.011,
+        "board_err_yaw_deg": 0.004,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.299,
+        "tcp_vz_mmps": 18.235,
+        "joint_err": [
+          1e-05,
+          7e-05,
+          0.00017,
+          1e-05
+        ],
+        "hold_drift_mm": 0.0145,
+        "hold_drift_z_mm": 0.0023,
+        "hold_drift_deg": 0.008,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 35.767,
+      "t_release": 36.55,
+      "check": {
+        "xy_err_mm": 0.01,
+        "yaw_err_deg": 0.0,
+        "z_err_mm": -0.01
+      }
+    },
+    {
+      "pcb": 15,
+      "slot": 3,
+      "spawn_yaw_deg": 94.6,
+      "vision_err_mm": 0.13,
+      "vision_yaw_err_deg": 0.02,
+      "grip_err_mm": 0.15,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 1.325,
+      "pick_to_release_s": 2.242,
+      "cycle_s": 2.392,
+      "settle_err_place_mm": 0.0,
+      "release": {
+        "board_err_xy_mm": 0.001,
+        "board_err_yaw_deg": 0.001,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.031,
+        "tcp_vz_mmps": 18.232,
+        "joint_err": [
+          -0.0,
+          1e-05,
+          0.00017,
+          0.0
+        ],
+        "hold_drift_mm": 0.0057,
+        "hold_drift_z_mm": 0.0022,
+        "hold_drift_deg": 0.0038,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 37.9,
+      "t_release": 38.942,
+      "check": {
+        "xy_err_mm": 0.0,
+        "yaw_err_deg": 0.0,
+        "z_err_mm": -0.02
+      }
+    },
+    {
+      "pcb": 16,
+      "slot": 4,
+      "spawn_yaw_deg": 84.2,
+      "vision_err_mm": 0.08,
+      "vision_yaw_err_deg": 0.0,
+      "grip_err_mm": 0.09,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 1.1,
+      "pick_to_release_s": 1.892,
+      "cycle_s": 2.042,
+      "settle_err_place_mm": 0.01,
+      "release": {
+        "board_err_xy_mm": 0.006,
+        "board_err_yaw_deg": 0.003,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.148,
+        "tcp_vz_mmps": 18.232,
+        "joint_err": [
+          0.0,
+          3e-05,
+          0.00017,
+          1e-05
+        ],
+        "hold_drift_mm": 0.0081,
+        "hold_drift_z_mm": 0.0022,
+        "hold_drift_deg": 0.0057,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 40.067,
+      "t_release": 40.983,
+      "check": {
+        "xy_err_mm": 0.01,
+        "yaw_err_deg": 0.0,
+        "z_err_mm": -0.01
+      }
+    },
+    {
+      "pcb": 17,
+      "slot": 5,
+      "spawn_yaw_deg": 260.3,
+      "vision_err_mm": 0.13,
+      "vision_yaw_err_deg": -0.01,
+      "grip_err_mm": 0.14,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 1.15,
+      "pick_to_release_s": 1.833,
+      "cycle_s": 1.983,
+      "settle_err_place_mm": 0.03,
+      "release": {
+        "board_err_xy_mm": 0.027,
+        "board_err_yaw_deg": 0.009,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.939,
+        "tcp_vz_mmps": 18.232,
+        "joint_err": [
+          4e-05,
+          0.00012,
+          0.00017,
+          0.0
+        ],
+        "hold_drift_mm": 0.0306,
+        "hold_drift_z_mm": 0.0023,
+        "hold_drift_deg": 0.0068,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 42.158,
+      "t_release": 42.967,
+      "check": {
+        "xy_err_mm": 0.02,
+        "yaw_err_deg": 0.01,
+        "z_err_mm": -0.01
+      }
+    },
+    {
+      "pcb": 18,
+      "slot": 0,
+      "spawn_yaw_deg": 11.4,
+      "vision_err_mm": 0.05,
+      "vision_yaw_err_deg": 0.02,
+      "grip_err_mm": 0.08,
+      "lip_gap_mm": 0.23,
+      "j3_sag_mm": 0.162,
+      "pick_s": 1.617,
+      "pick_to_release_s": 2.467,
+      "cycle_s": 2.617,
+      "settle_err_place_mm": 0.0,
+      "release": {
+        "board_err_xy_mm": 0.002,
+        "board_err_yaw_deg": -0.0,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.049,
+        "tcp_vz_mmps": 18.228,
+        "joint_err": [
+          -1e-05,
+          1e-05,
+          0.00017,
+          -0.0
+        ],
+        "hold_drift_mm": 0.0057,
+        "hold_drift_z_mm": 0.0022,
+        "hold_drift_deg": 0.0065,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 44.608,
+      "t_release": 45.583,
+      "check": {
+        "xy_err_mm": 0.0,
+        "yaw_err_deg": -0.0,
+        "z_err_mm": -0.02
+      }
+    },
+    {
+      "pcb": 19,
+      "slot": 1,
+      "spawn_yaw_deg": 175.1,
+      "vision_err_mm": 0.06,
+      "vision_yaw_err_deg": 0.01,
+      "grip_err_mm": 0.07,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 0.908,
+      "pick_to_release_s": 1.608,
+      "cycle_s": 1.758,
+      "settle_err_place_mm": 0.0,
+      "release": {
+        "board_err_xy_mm": 0.002,
+        "board_err_yaw_deg": 0.001,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.055,
+        "tcp_vz_mmps": 18.232,
+        "joint_err": [
+          -1e-05,
+          2e-05,
+          0.00017,
+          1e-05
+        ],
+        "hold_drift_mm": 0.0098,
+        "hold_drift_z_mm": 0.0022,
+        "hold_drift_deg": 0.0064,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 46.517,
+      "t_release": 47.342,
+      "check": {
+        "xy_err_mm": 0.0,
+        "yaw_err_deg": 0.0,
+        "z_err_mm": -0.01
+      }
+    },
+    {
+      "pcb": 20,
+      "slot": 2,
+      "spawn_yaw_deg": 175.6,
+      "vision_err_mm": 0.05,
+      "vision_yaw_err_deg": 0.01,
+      "grip_err_mm": 0.06,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 0.933,
+      "pick_to_release_s": 1.567,
+      "cycle_s": 1.717,
+      "settle_err_place_mm": 0.01,
+      "release": {
+        "board_err_xy_mm": 0.013,
+        "board_err_yaw_deg": 0.006,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.329,
+        "tcp_vz_mmps": 18.232,
+        "joint_err": [
+          1e-05,
+          8e-05,
+          0.00017,
+          2e-05
+        ],
+        "hold_drift_mm": 0.0156,
+        "hold_drift_z_mm": 0.0023,
+        "hold_drift_deg": 0.0089,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 48.3,
+      "t_release": 49.058,
+      "check": {
+        "xy_err_mm": 0.01,
+        "yaw_err_deg": 0.0,
+        "z_err_mm": -0.02
+      }
+    },
+    {
+      "pcb": 21,
+      "slot": 3,
+      "spawn_yaw_deg": 257.7,
+      "vision_err_mm": 0.08,
+      "vision_yaw_err_deg": -0.01,
+      "grip_err_mm": 0.09,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 1.7,
+      "pick_to_release_s": 2.575,
+      "cycle_s": 2.725,
+      "settle_err_place_mm": 0.0,
+      "release": {
+        "board_err_xy_mm": 0.002,
+        "board_err_yaw_deg": 0.001,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.031,
+        "tcp_vz_mmps": 18.232,
+        "joint_err": [
+          -1e-05,
+          1e-05,
+          0.00017,
+          0.0
+        ],
+        "hold_drift_mm": 0.0094,
+        "hold_drift_z_mm": 0.0022,
+        "hold_drift_deg": 0.0076,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 50.783,
+      "t_release": 51.783,
+      "check": {
+        "xy_err_mm": 0.0,
+        "yaw_err_deg": 0.0,
+        "z_err_mm": -0.01
+      }
+    },
+    {
+      "pcb": 22,
+      "slot": 4,
+      "spawn_yaw_deg": 85.1,
+      "vision_err_mm": 0.11,
+      "vision_yaw_err_deg": 0.02,
+      "grip_err_mm": 0.11,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 1.008,
+      "pick_to_release_s": 1.792,
+      "cycle_s": 1.942,
+      "settle_err_place_mm": 0.01,
+      "release": {
+        "board_err_xy_mm": 0.006,
+        "board_err_yaw_deg": 0.003,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.148,
+        "tcp_vz_mmps": 18.232,
+        "joint_err": [
+          1e-05,
+          4e-05,
+          0.00017,
+          1e-05
+        ],
+        "hold_drift_mm": 0.0089,
+        "hold_drift_z_mm": 0.0022,
+        "hold_drift_deg": 0.0066,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 52.817,
+      "t_release": 53.725,
+      "check": {
+        "xy_err_mm": 0.01,
+        "yaw_err_deg": 0.0,
+        "z_err_mm": -0.01
+      }
+    },
+    {
+      "pcb": 23,
+      "slot": 5,
+      "spawn_yaw_deg": 259.4,
+      "vision_err_mm": 0.11,
+      "vision_yaw_err_deg": -0.0,
+      "grip_err_mm": 0.1,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 0.933,
+      "pick_to_release_s": 1.617,
+      "cycle_s": 1.767,
+      "settle_err_place_mm": 0.03,
+      "release": {
+        "board_err_xy_mm": 0.03,
+        "board_err_yaw_deg": 0.011,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 1.005,
+        "tcp_vz_mmps": 18.235,
+        "joint_err": [
+          4e-05,
+          0.00014,
+          0.00017,
+          1e-05
+        ],
+        "hold_drift_mm": 0.029,
+        "hold_drift_z_mm": 0.0022,
+        "hold_drift_deg": 0.0065,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 54.683,
+      "t_release": 55.492,
+      "check": {
+        "xy_err_mm": 0.02,
+        "yaw_err_deg": 0.01,
+        "z_err_mm": -0.02
+      }
+    },
+    {
+      "pcb": 24,
+      "slot": 0,
+      "spawn_yaw_deg": 3.5,
+      "vision_err_mm": 0.04,
+      "vision_yaw_err_deg": -0.0,
+      "grip_err_mm": 0.02,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 1.458,
+      "pick_to_release_s": 2.233,
+      "cycle_s": 2.383,
+      "settle_err_place_mm": 0.0,
+      "release": {
+        "board_err_xy_mm": 0.002,
+        "board_err_yaw_deg": -0.0,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.061,
+        "tcp_vz_mmps": 18.232,
+        "joint_err": [
+          -1e-05,
+          1e-05,
+          0.00017,
+          -0.0
+        ],
+        "hold_drift_mm": 0.0059,
+        "hold_drift_z_mm": 0.0022,
+        "hold_drift_deg": 0.0068,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 56.975,
+      "t_release": 57.875,
+      "check": {
+        "xy_err_mm": 0.0,
+        "yaw_err_deg": -0.0,
+        "z_err_mm": -0.01
+      }
+    },
+    {
+      "pcb": 25,
+      "slot": 1,
+      "spawn_yaw_deg": 8.8,
+      "vision_err_mm": 0.07,
+      "vision_yaw_err_deg": -0.01,
+      "grip_err_mm": 0.08,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 0.983,
+      "pick_to_release_s": 1.75,
+      "cycle_s": 1.9,
+      "settle_err_place_mm": 0.0,
+      "release": {
+        "board_err_xy_mm": 0.002,
+        "board_err_yaw_deg": 0.001,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.04,
+        "tcp_vz_mmps": 18.239,
+        "joint_err": [
+          -1e-05,
+          1e-05,
+          0.00017,
+          0.0
+        ],
+        "hold_drift_mm": 0.0063,
+        "hold_drift_z_mm": 0.0022,
+        "hold_drift_deg": 0.0073,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 58.883,
+      "t_release": 59.775,
+      "check": null
+    }
+  ],
+  "grip_fails": []
+}

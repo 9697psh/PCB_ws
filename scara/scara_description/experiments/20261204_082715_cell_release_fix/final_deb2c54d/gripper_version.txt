@@ -1,0 +1,1 @@
+deb2c54d7a4ab5a6bbbd03e703127be3f5f364d7cd29481dfe825ff25639e9c0  /home/rokey/scara_description/urdf/scara_gripper/scara_gripper.usd

@@ -1,0 +1,20 @@
+1. build_scene 과 run_scene의 차이 : 1번은 라인을 만드는 코드, 2번은 라인을 움직이는 코드
+그러면 지금 해야하는거는 우리가 갖고 있는 데이터를 가지고 욜로랑 패치코어 인식하기
+
+실제로 발행되는 영상 토픽명
+ros2 topic list -t | grep 'sensor_msgs/msg/Image'
+
+run_inspection.py : 패치코어 + yolo 실행파일
+run_yolo_only.py  : yolo 단독 실행파일
+
+run_yolo_only.py >>>>>	results/yolo_only/pcb_yolov8s/results.csv
+run_compare.py >>>>> results/patchcore_yolo/pcb_yolov8s/results.csv
+
+한 컴퓨터에서 실행할 때 폴더를 자주 바꿀 예정이면 python run_yolo_only.py --source ~/pcb_images
+굳이 코드를 바꿀 필요 없음                                       or  python run_compare.py --source ~/pcb_images
+
+코드를 수정하고 싶으면 run_compare.py에서(yolo도 자동 적용)
+parser.add_argument("--source", required=True, type=Path, help="원본 사진 또는 사진 폴더") 수정
+
+
+

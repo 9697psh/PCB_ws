@@ -1,0 +1,319 @@
+{
+  "depth_noise_mm": 0.0,
+  "n": 60,
+  "label_accuracy": 0.9167,
+  "confusion": [
+    [
+      23,
+      0,
+      0,
+      2
+    ],
+    [
+      0,
+      2,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      8,
+      1
+    ],
+    [
+      1,
+      0,
+      0,
+      22
+    ]
+  ],
+  "missed_defects_as_normal": 1,
+  "false_alarms": 2,
+  "disposition_agreement": "47/51",
+  "disposition_mismatch": [
+    [
+      "missing",
+      "SCRAP",
+      "REPAIRABLE"
+    ],
+    [
+      "lift",
+      "REPAIRABLE",
+      "NORMAL"
+    ],
+    [
+      "offset",
+      "NORMAL",
+      "REPAIRABLE"
+    ],
+    [
+      "offset",
+      "NORMAL",
+      "REPAIRABLE"
+    ]
+  ],
+  "measurement": {
+    "offset_mm": {
+      "n": 11,
+      "mean_err": -0.023,
+      "mae": 0.041,
+      "max_abs": 0.308
+    },
+    "rotation_deg": {
+      "n": 3,
+      "mean_err": -0.183,
+      "mae": 0.19,
+      "max_abs": 0.56
+    },
+    "lift_mm": {
+      "n": 9,
+      "mean_err": 0.057,
+      "mae": 0.075,
+      "max_abs": 0.487
+    },
+    "tilt_deg": {
+      "n": 9,
+      "mean_err": -0.367,
+      "mae": 0.436,
+      "max_abs": 3.01
+    },
+    "missing_recall": "15/16",
+    "normal_false_missing": 0,
+    "normal_offset_mm_p95": 0.041,
+    "normal_rotation_deg_p95": 0.0,
+    "normal_lift_mm_p95": 0.165
+  },
+  "gate": {
+    "normal": {
+      "n": 19,
+      "suspicious": 1,
+      "defect_grade_missed": 0,
+      "s_rgb_med": 0.83,
+      "s_geo_med": 0.0
+    },
+    "cad_assemble_error": {
+      "n": 6,
+      "suspicious": 6,
+      "defect_grade_missed": 0,
+      "s_rgb_med": 1.81,
+      "s_geo_med": 9.16
+    },
+    "lift": {
+      "n": 9,
+      "suspicious": 7,
+      "defect_grade_missed": 0,
+      "s_rgb_med": 0.87,
+      "s_geo_med": 1.79
+    },
+    "rotation": {
+      "n": 3,
+      "suspicious": 3,
+      "defect_grade_missed": 0,
+      "s_rgb_med": 1.55,
+      "s_geo_med": 0.0
+    },
+    "missing": {
+      "n": 7,
+      "suspicious": 7,
+      "defect_grade_missed": 0,
+      "s_rgb_med": 3.67,
+      "s_geo_med": 24.87
+    },
+    "offset": {
+      "n": 11,
+      "suspicious": 11,
+      "defect_grade_missed": 0,
+      "s_rgb_med": 2.13,
+      "s_geo_med": 6.71
+    },
+    "cad_break": {
+      "n": 3,
+      "suspicious": 3,
+      "defect_grade_missed": 0,
+      "s_rgb_med": 4.65,
+      "s_geo_med": 0.0
+    },
+    "cad_missing": {
+      "n": 2,
+      "suspicious": 2,
+      "defect_grade_missed": 0,
+      "s_rgb_med": 2.82,
+      "s_geo_med": 8.39
+    }
+  },
+  "ms": {
+    "median": 745.7,
+    "p95": 1035.9
+  },
+  "raw_errors": {
+    "lift_mm": [
+      [
+        0.27,
+        0.757,
+        "diode"
+      ],
+      [
+        0.628,
+        0.607,
+        "rp2040"
+      ],
+      [
+        0.018,
+        0.124,
+        "led"
+      ],
+      [
+        0.181,
+        0.172,
+        "button"
+      ],
+      [
+        0.158,
+        0.146,
+        "diode"
+      ],
+      [
+        0.051,
+        0.046,
+        "diode"
+      ],
+      [
+        0.123,
+        0.116,
+        "regulator"
+      ],
+      [
+        0.341,
+        0.33,
+        "rp2040"
+      ],
+      [
+        0.563,
+        0.546,
+        "rp2040"
+      ]
+    ],
+    "tilt_deg": [
+      [
+        4.3,
+        1.29,
+        "diode"
+      ],
+      [
+        5.14,
+        5.1,
+        "rp2040"
+      ],
+      [
+        1.42,
+        1.73,
+        "led"
+      ],
+      [
+        2.44,
+        1.99,
+        "button"
+      ],
+      [
+        5.49,
+        5.46,
+        "diode"
+      ],
+      [
+        1.78,
+        1.76,
+        "diode"
+      ],
+      [
+        1.76,
+        1.76,
+        "regulator"
+      ],
+      [
+        2.79,
+        2.77,
+        "rp2040"
+      ],
+      [
+        4.62,
+        4.58,
+        "rp2040"
+      ]
+    ],
+    "rotation_deg": [
+      [
+        10.02,
+        9.46,
+        "diode"
+      ],
+      [
+        1.7,
+        1.7,
+        "wireless_shield"
+      ],
+      [
+        5.8,
+        5.81,
+        "regulator"
+      ]
+    ],
+    "offset_mm": [
+      [
+        0.6,
+        0.619,
+        "button"
+      ],
+      [
+        0.913,
+        0.951,
+        "usb"
+      ],
+      [
+        0.975,
+        0.969,
+        "led"
+      ],
+      [
+        0.917,
+        0.609,
+        "usb"
+      ],
+      [
+        0.539,
+        0.538,
+        "regulator"
+      ],
+      [
+        0.76,
+        0.784,
+        "wireless_shield"
+      ],
+      [
+        0.69,
+        0.685,
+        "regulator"
+      ],
+      [
+        0.669,
+        0.664,
+        "button"
+      ],
+      [
+        0.862,
+        0.863,
+        "wireless_shield"
+      ],
+      [
+        0.194,
+        0.21,
+        "regulator"
+      ],
+      [
+        0.144,
+        0.116,
+        "crystal"
+      ]
+    ]
+  }
+}

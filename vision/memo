@@ -1,0 +1,32 @@
+cd ~/vision/model/yolo/pcb_inspection_compare/pcb_inspection
+python3 prepare_dataset.py                        # 20261127_122654 → data/ 로 나눠 넣기
+python3 train_patchcore.py                        # → weights/patchcore_pcb.pt
+python3 train_yolo.py                             # → weights/yolo_pcb.pt
+python3 run_inspection.py --source data/test      # 시험 사진 검사
+python3 evaluate.py                               # 정답과 비교해서 채점
+
+ㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡ
+source ~/venvs/pcb/bin/activate            # 새 터미널을 열 때마다
+
+ㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡ아이작심 실행
+source ~/pcb_ws/isaac/isaac_env.sh
+cd ~/pcb_ws/isaac/picow_cell
+isaac_python run_scene.py --vision
+
+    0: 정상
+    1: 부품 누락   → 부품이 원래 있어야 할 빈 자리
+    2: 위치 틀어짐 → 틀어진 부품 전체
+    3: 파손        → 깨진 PCB 전체 (깨져 나간 부분 포함)
+    
+export ROS_DOMAIN_ID=130
+echo $ROS_DOMAIN_ID        # 130 이 나오면 적용됨
+source /opt/ros/jazzy/setup.bash
+source ~/venvs/pcb/bin/activate
+cd ~/vision/package
+python -m colcon build --symlink-install
+deactivate
+source install/setup.bash
+ls install/pcb_inspection_ros/share/pcb_inspection_ros/weights/   # reference_normal.png 가 보여야 함
+ros2 run pcb_inspection_ros inspection_node --ros-args -p threshold:=1.2853
+
+

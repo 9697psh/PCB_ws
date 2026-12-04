@@ -1,0 +1,274 @@
+--- /home/rokey/scara_cell/run_scara_cell.py	2026-12-04 08:35:12.309168417 +0900
++++ /tmp/claude-1000/-home-rokey-share/d981b982-ae85-4fa8-828d-94d8b47465fa/scratchpad/cellcopy/run_scara_cell.py	2026-12-04 08:28:51.683564567 +0900
+@@ -52,15 +52,10 @@
+ ap.add_argument("--capture-every", type=int, default=6, help="몇 물리 스텝마다 한 장 (6 = 20 장/s. 3 이면 더 부드럽지만 시험이 두 배 느리다)")
+ ap.add_argument("--capture-look", type=float, nargs=3, default=None, help="가까운 카메라가 볼 점 x y z (기본: 집는 구간 시작)")
+ ap.add_argument("--quit-when-done", action="store_true")
+-ap.add_argument("--pick-window", type=float, nargs=2, default=None, help="집는 구역 x 범위 (상류 한계, 하류 한계) m. 기본 cell_config.PICK_WINDOW_X")
+-ap.add_argument("--no-release-guard", action="store_true", help="놓기 확인을 끈다 (고치기 전 동작 재현)")
+-ap.add_argument("--release-trace", type=str, default="", help="놓기 진단: 진공 끄기 앞 1.5 s ~ 뒤 0.6 s 를 매 스텝 기록 (컵 상태, 잡은 물체, 부착 관절, 보드·TCP 높이) -> JSON")
+ ap.add_argument("--report", type=str, default="")
+ args, _ = ap.parse_known_args()
+ if args.headless and args.duration <= 0:
+     args.duration = 60.0
+-if args.release_trace == "auto":
+-    args.release_trace = str(Path(args.report).parent / "release_trace.json") if args.report else "release_trace.json"
+ 
+ from isaacsim import SimulationApp  # noqa: E402
+ 
+@@ -90,8 +85,6 @@
+     C.PHYSX_VMAX_MARGIN *= args.speed     # 물리 쪽 관절 속도 상한도 같이 올린다 (안 그러면 1.3 배에서 막힌다)
+ if args.interval:
+     C.SPAWN_INTERVAL = tuple(args.interval)
+-if args.pick_window:
+-    C.PICK_WINDOW_X = tuple(args.pick_window)
+ if args.vacuum_kpa:
+     C.VACUUM_KPA = args.vacuum_kpa
+ if args.j4_margin is not None:
+@@ -127,6 +120,9 @@
+ 
+ import os
+ TRACE = [] if os.environ.get("CELL_TRACE") else None
++DIAG, WATCH, WATCHG = [], {}, {}
++REOFF = int(os.environ.get("CELL_REOFF", "0"))     # 놓은 뒤 이 스텝 수 동안 off() 를 다시 보낸다 (고치기 후보)
++import traceback  # noqa: E402
+ CAPTURE = [None]                 # 실패 자동 기록기 (main 에서 넣는다)
+ 
+ 
+@@ -153,6 +149,7 @@
+ 
+ 
+ def park(stage, pcb):
++    DIAG.append(dict(t=round(Clock.t, 4), ev="park", pcb=pcb.get("id")))
+     """실행 중에 강체 prim 을 지우면 물리 뷰가 깨진다 (2026-12-03 확인). 대신 화면 밖 바닥으로 옮기고 숨긴다"""
+     r = pcb.get("rigid")
+     if r is not None:
+@@ -420,7 +417,6 @@
+         self.robot, self.held, self.rel, self.on = robot, None, None, False
+         self.vac = VacuumGripper(robot_path)
+         self.vac.set_vacuum(C.VACUUM_KPA)
+-        self.rt_events = []
+         self.vac.off()
+         self.last = None
+ 
+@@ -428,7 +424,6 @@
+         if not self.on:
+             self.vac.on()
+             self.on = True
+-            self.rt_event("on")
+         tcp = self.robot.tcp_actual()
+         board = pose4(pcb["rigid"])
+         want = K.tcp_for_board(board, K.ideal_rel())
+@@ -454,98 +449,14 @@
+     def abort(self):
+         self.vac.off()
+         self.on = False
+-        self.rt_event("off")
+-
+-    # ---- 놓기 진단 (--release-trace) ----
+-    def rt_event(self, what):
+-        if not args.release_trace:
+-            return
+-        import traceback
+-        who = [f"{f.name}:{f.lineno}" for f in traceback.extract_stack()[-5:-2]]
+-        self.rt_events.append(dict(t=round(Clock.t, 4), what=what, by=who, held=None if self.held is None else self.held["id"]))
+-
+-    def rt_step(self):
+-        if not args.release_trace:
+-            return
+-        if not hasattr(self, "rt_ring"):
+-            from collections import deque
+-            self.rt_ring, self.rt_cases, self.rt_open = deque(maxlen=int(1.5 / DT)), [], []
+-        p = self.held or getattr(self, "rt_focus", None)
+-        tcp = self.robot.tcp_actual()
+-        snap = dict(t=round(Clock.t, 4), on=self.on, held=None if self.held is None else self.held["id"],
+-                    status=self.vac.cup_status(), gripped={c: [g.split("/")[-1] for g in v] for c, v in self.vac.gripped().items()},
+-                    joints=self.vac.debug_state(omni.usd.get_context().get_stage())["joints"],
+-                    tcp_z_mm=round(float(tcp[2]) * 1000, 3), q3_mm=round(float(self.robot.q_meas()[2]) * 1000, 3),
+-                    q3_cmd_mm=round(float(self.robot.q_cmd[2]) * 1000, 3))
+-        if p is not None and p.get("rigid") is not None:
+-            b = pose4(p["rigid"]); v = p["rigid"].get_linear_velocity()
+-            snap.update(pcb=p["id"], board_z_mm=round(float(b[2]) * 1000, 3), board_minus_tcp_z_mm=round(float(b[2] - tcp[2]) * 1000, 3),
+-                        board_xy_from_tcp_mm=round(float(np.hypot(*(b[:2] - tcp[:2]))) * 1000, 3), board_vz_mmps=round(float(v[2]) * 1000, 2))
+-        for c in self.rt_open:
+-            c["after"].append(snap)
+-        done = [c for c in self.rt_open if Clock.t >= c["t_off"] + 0.6]
+-        for c in done:
+-            self.rt_open.remove(c)
+-            last = c["after"][-1]
+-            c["followed"] = bool(last.get("board_z_mm", 0) - c["before"][-1].get("board_z_mm", 0) > 5.0) if c["before"] else None
+-        self.rt_ring.append(snap)
+-
+-    def rt_release(self, pcb):
+-        if not args.release_trace:
+-            return
+-        self.rt_focus = pcb
+-        self.rt_cases.append(dict(pcb=pcb["id"], t_off=Clock.t, before=list(self.rt_ring), after=[]))
+-        self.rt_open.append(self.rt_cases[-1])
+ 
+     def release(self):
+         p, self.held = self.held, None
+-        if args.release_trace:
+-            self.rt_release(p)
++        WATCH.update(pcb=p, t0=Clock.t)
++        DIAG.append(dict(t=round(Clock.t, 4), ev="release", pcb=p["id"], state=self.vac.debug_state()))
+         self.abort()
+         return p
+ 
+-    def release_safe(self, place):
+-        """진공 끄기 + 확인 (놓기 진단 2026-12-04, test_logs/*_release_diag_ref*).
+-        원인: 옮기는 동안 컵 하나가 떨어졌다 다시 붙기를 반복하고, 다시 붙는 순간(Closing)에 진공을 끄면
+-              상태는 Open 인데 보드가 컵에 붙은 채 남아 그리퍼를 따라 올라간다.
+-        1) 컵이 Closing 이면 끝날 때까지 (최대 0.12 s) 기다렸다가 끈다
+-        2) 끈 뒤 2 mm 천천히 올려 보드가 포켓에 남았는지 본다. 따라오면 다시 내려가 켰다 끄기 (다시 끄기만으로는 안 떨어졌다)"""
+-        p = self.held
+-        t0 = Clock.t
+-        while any(v == "Closing" for v in self.vac.cup_status().values()) and Clock.t - t0 < 0.12:
+-            yield
+-        waited = round(Clock.t - t0, 3)
+-        self.release()
+-        yield from wait(C.RELEASE_DWELL)
+-        z0 = float(pose4(p["rigid"])[2])
+-        q_place = self.robot.q_cmd.copy()
+-        q_up = ik_c(up(place, 0.002), q_place)
+-        tries = []
+-        for attempt in range(3):
+-            yield from self.robot.move_q(q_up, T=0.06)
+-            yield from wait(0.02)
+-            dz = float(pose4(p["rigid"])[2]) - z0
+-            tries.append(round(dz * 1000, 3))
+-            if dz < 0.0007:
+-                p["release_check"] = dict(ok=True, waited_closing_s=waited, retries=attempt, dz_mm=tries)
+-                if attempt:
+-                    print(f"[cell] 놓기 확인: PCB {p['id']} {attempt} 번 다시 해서 떨어짐 (들린 높이 {tries} mm)")
+-                return True
+-            print(f"[cell] 놓기 확인: PCB {p['id']} 가 컵에 붙어 따라옴 ({dz * 1000:.2f} mm), 다시 시도 {attempt + 1}")
+-            fail_trigger(f"release_stuck_pcb{p['id']}")
+-            yield from self.robot.move_q(q_place, T=0.06)
+-            if attempt == 1:                                  # 시험 결과: 다시 끄기만으로는 안 떨어지고, 켰다 끄면 떨어진다 -> 켰다 끄기를 먼저
+-                self.vac.off()
+-            else:
+-                self.vac.on()
+-                yield from wait(2 * DT)
+-                self.vac.off()
+-            self.rt_event(f"retry{attempt + 1}")
+-            yield from wait(0.05)
+-        p["release_check"] = dict(ok=False, waited_closing_s=waited, retries=3, dz_mm=tries)
+-        print(f"[cell] 놓기 확인 실패: PCB {p['id']} 가 계속 붙어 있음 {tries}")
+-        return False
+-
+     def board_in_tcp(self, pcb):
+         tcp = self.robot.tcp_actual()
+         b = pose4(pcb["rigid"])
+@@ -805,11 +716,8 @@
+         yield from robot.move(place)
+         err_place = yield from robot.settle(place)
+         gripper.release_log(container.target(slot))
+-        if gripper.mode == "vacuum" and not args.no_release_guard:
+-            yield from gripper.release_safe(place)                   # 컵이 다시 붙는 중이면 기다렸다 끄고, 보드가 떨어졌는지 확인
+-        else:
+-            gripper.release()
+-            yield from wait(C.RELEASE_DWELL)
++        gripper.release()
++        yield from wait(C.RELEASE_DWELL)
+         t_release = Clock.t
+         container.reserved.discard(slot)
+         container.filled[slot] = pcb
+@@ -821,7 +729,7 @@
+                    vision_err_mm=pcb.get("vision_err_mm"), vision_yaw_err_deg=pcb.get("vision_yaw_err_deg"), grip_err_mm=pcb.get("grip_err_mm"),
+                    lip_gap_mm=pcb.get("lip_gap_mm"), j3_sag_mm=pcb.get("j3_sag_mm"),
+                    pick_s=round(t_picked - t_start, 3), pick_to_release_s=round(t_release - t_start, 3),
+-                   cycle_s=None if cycle is None else round(cycle, 3), settle_err_place_mm=round(err_place[0] * 1000, 2), release=pcb.get("release"), release_check=pcb.get("release_check"), t_grip=round(pcb.get("t_grip", float("nan")), 3), t_release=round(t_release, 3), check=None)
++                   cycle_s=None if cycle is None else round(cycle, 3), settle_err_place_mm=round(err_place[0] * 1000, 2), release=pcb.get("release"), t_grip=round(pcb.get("t_grip", float("nan")), 3), t_release=round(t_release, 3), check=None)
+         stats.rows.append(row)
+         stats.events.append(dict(kind="check", at=t_release + C.CHECK_DELAY, row=row, rigid=pcb["rigid"], goal=container.target(slot)))
+         if container.full():
+@@ -1004,6 +912,14 @@
+     if not args.headless:
+         from isaacsim.core.utils.viewports import set_camera_view
+         set_camera_view(eye=[0.70, -1.15, 0.85], target=[-0.25, -0.06, 0.10])
++    if os.environ.get("CELL_AXIAL_A"):                                 # 시험: 컵 A 는 흡착 방향(관절 x)만 잠근다
++        from pxr import UsdPhysics as _UP
++        for _p in stage.Traverse():
++            if _p.GetName() == "attach_a":
++                for _dof in ("rotX", "rotY", "rotZ", "transY", "transZ"):
++                    _l = _UP.LimitAPI.Apply(_p, _dof)
++                    _l.CreateLowAttr().Set(-1.0e6); _l.CreateHighAttr().Set(1.0e6)
++                print(f"[cell] AXIAL_A {_p.GetPath()}")
+     world.reset()
+     robot.setup()
+     container = Container(stage, slots)
+@@ -1012,6 +928,34 @@
+     gripper = VacuumSuction(robot) if (args.gripper or C.GRIPPER_MODE) == "vacuum" else VirtualSuction(robot)
+     stats = Stats()
+     snap = Snap(args.snapshot)
++    if hasattr(gripper, "vac") and os.environ.get("CELL_SUMLIM"):          # 고치기 후보 2: 컵마다 한계 = 두 컵 흡착력의 합
++        import suction_configs as _sc
++        _co = sum(_sc.cup_limits(C.VACUUM_KPA, d_, mode="total")[0] for d_ in __import__("vacuum_gripper").CUP_D.values())
++        _sh = sum(_sc.cup_limits(C.VACUUM_KPA, d_, mode="total")[1] for d_ in __import__("vacuum_gripper").CUP_D.values())
++        for v_ in gripper.vac.views.values():
++            v_.set_surface_gripper_properties(coaxial_force_limit=[_co], shear_force_limit=[_sh])
++        print(f"[cell] SUMLIM 컵마다 {_co:.2f} N / {_sh:.2f} N")
++    if hasattr(gripper, "vac"):
++        _on, _off = gripper.vac.on, gripper.vac.off
++        def _won():
++            DIAG.append(dict(t=round(Clock.t, 4), ev="vac.on", who="".join(traceback.format_stack(limit=4)[:-1])[-300:]))
++            WATCHG.update(t0=Clock.t)
++            _on()
++        def _woff():
++            DIAG.append(dict(t=round(Clock.t, 4), ev="vac.off"))
++            _off()
++        gripper.vac.on, gripper.vac.off = _won, _woff
++    _spawn = feeder.spawn
++    def _wspawn(*a, **k):
++        DIAG.append(dict(t=round(Clock.t, 4), ev="spawn"))
++        return _spawn(*a, **k)
++    feeder.spawn = _wspawn
++    _place = container._place if hasattr(container, "_place") else None
++    if _place:
++        def _wplace(*a, **k):
++            DIAG.append(dict(t=round(Clock.t, 4), ev="container._place", args=[float(x) for x in a if isinstance(x, (int, float))]))
++            return _place(*a, **k)
++        container._place = _wplace
+     y0 = (C.BELT_Y[0] + C.BELT_Y[1]) / 2
+     q0 = ik_c(up(K.tcp_for_board(np.array([C.PICK_WINDOW_X[0] + 0.02, y0, PCB_Z, math.pi / 2]), K.ideal_rel())),
+               np.array([0.6, 1.0, 0.0, 0.0]))
+@@ -1036,13 +980,24 @@
+                 print(f"[cell] 컨테이너 교체 {container.exchanges} 회 완료 (t={Clock.t:.2f} s)")
+         next(job)
+         gripper.step()
+-        if hasattr(gripper, "rt_step"):
+-            gripper.rt_step()
+         robot.observe_sag()
+         step_i += 1
+         capture.step(step_i)
+         world.step(render=not args.headless)
+         Clock.t = float(world.current_time)
++        if WATCHG.get("t0") is not None and Clock.t - WATCHG["t0"] <= 1.2 and hasattr(gripper, "vac"):
++            st_ = gripper.vac.debug_state()
++            DIAG.append(dict(t=round(Clock.t, 4), ev="gwatch", status=st_["status"], gripped=st_["gripped"], tcp_z_mm=round(float(robot.tcp_actual()[2]) * 1000, 3)))
++        if REOFF and WATCH.get("pcb") is not None and Clock.t - WATCH["t0"] <= REOFF * DT + 1e-9:
++            gripper.vac.views["a"].apply_gripper_action([-1.0]); gripper.vac.views["b"].apply_gripper_action([-1.0])
++        if WATCH.get("pcb") is not None and Clock.t - WATCH["t0"] <= 0.6 and WATCH["pcb"].get("rigid") is not None:
++            p_ = WATCH["pcb"]
++            b_ = pose4(p_["rigid"])
++            tcp_ = robot.tcp_actual()
++            v_ = p_["rigid"].get_linear_velocity()
++            DIAG.append(dict(t=round(Clock.t, 4), ev="watch", pcb=p_["id"], board_minus_tcp_z_mm=round(float(b_[2] - tcp_[2]) * 1000, 3),
++                             board_z_mm=round(float(b_[2]) * 1000, 3), tcp_z_mm=round(float(tcp_[2]) * 1000, 3),
++                             board_v=[round(float(x), 4) for x in v_], st=gripper.vac.debug_state()))
+         feeder.encoder = C.BELT_SPEED * Clock.t
+         run_checks(stats)
+         snap.step()
+@@ -1050,9 +1005,8 @@
+             break
+     snap.step(force="end")
+     capture.finish()
+-    if args.release_trace and hasattr(gripper, "rt_cases"):
+-        Path(args.release_trace).write_text(json.dumps(dict(events=gripper.rt_events, cases=gripper.rt_cases), ensure_ascii=False, default=str))
+-        print(f"[cell] 놓기 진단 기록 {args.release_trace} (놓기 {len(gripper.rt_cases)} 번, 따라 올라감 {sum(1 for c in gripper.rt_cases if c.get('followed'))} 번)")
++    Path(os.environ.get("CELL_DIAG", "cell_diag.json")).write_text(json.dumps(DIAG, ensure_ascii=False, default=str))
++    print(f"[cell] DIAG {len(DIAG)} 줄")
+     if TRACE is not None:
+         Path(os.environ["CELL_TRACE"]).write_text(json.dumps(TRACE, ensure_ascii=False))
+         print(f"[cell] 진단 기록 {os.environ['CELL_TRACE']} ({len(TRACE)} 줄)")

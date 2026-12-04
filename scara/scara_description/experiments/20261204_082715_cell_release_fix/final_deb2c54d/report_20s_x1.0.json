@@ -1,0 +1,265 @@
+{
+  "summary": {
+    "sim_time_s": 20.0,
+    "wall_time_s": 5.0,
+    "spawned": 10,
+    "placed": 6,
+    "missed": 0,
+    "grip_fail": 0,
+    "exchanges": 1,
+    "throughput_per_min": 18.0,
+    "cycle_mean_s": 1.978,
+    "pick_mean_s": 2.013,
+    "vision_err_max_mm": 0.16,
+    "vision_yaw_err_max_deg": 0.05,
+    "place_xy_err_max_mm": 0.02,
+    "place_yaw_err_max_deg": 0.01,
+    "gripper": "vacuum",
+    "vacuum_kpa": 60.0,
+    "lip_gap_mm_range": [
+      0.23,
+      0.231
+    ],
+    "j3_comp_final_mm": 0.1587,
+    "j3_sag_samples": 12,
+    "release_gap_mm_range": [
+      0.291,
+      0.291
+    ],
+    "release_board_err_max_mm": 0.025,
+    "hold_drift_max_mm": 0.0164,
+    "camera_shots": 200,
+    "vision_ms_mean": null
+  },
+  "rows": [
+    {
+      "pcb": 0,
+      "slot": 0,
+      "spawn_yaw_deg": 103.5,
+      "vision_err_mm": 0.1,
+      "vision_yaw_err_deg": -0.01,
+      "grip_err_mm": 0.1,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 6.725,
+      "pick_to_release_s": 7.567,
+      "cycle_s": null,
+      "settle_err_place_mm": 0.0,
+      "release": {
+        "board_err_xy_mm": 0.002,
+        "board_err_yaw_deg": -0.0,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.063,
+        "tcp_vz_mmps": 18.232,
+        "joint_err": [
+          -1e-05,
+          1e-05,
+          0.00017,
+          0.0
+        ],
+        "hold_drift_mm": 0.0045,
+        "hold_drift_z_mm": 0.0022,
+        "hold_drift_deg": 0.0042,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 6.9,
+      "t_release": 7.867,
+      "check": {
+        "xy_err_mm": 0.0,
+        "yaw_err_deg": -0.0,
+        "z_err_mm": -0.01
+      }
+    },
+    {
+      "pcb": 1,
+      "slot": 1,
+      "spawn_yaw_deg": 171.4,
+      "vision_err_mm": 0.07,
+      "vision_yaw_err_deg": 0.01,
+      "grip_err_mm": 0.08,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 1.567,
+      "pick_to_release_s": 2.275,
+      "cycle_s": 2.425,
+      "settle_err_place_mm": 0.0,
+      "release": {
+        "board_err_xy_mm": 0.002,
+        "board_err_yaw_deg": 0.001,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.055,
+        "tcp_vz_mmps": 18.232,
+        "joint_err": [
+          -1e-05,
+          2e-05,
+          0.00017,
+          0.0
+        ],
+        "hold_drift_mm": 0.0089,
+        "hold_drift_z_mm": 0.0022,
+        "hold_drift_deg": 0.0066,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 9.458,
+      "t_release": 10.292,
+      "check": {
+        "xy_err_mm": 0.0,
+        "yaw_err_deg": 0.0,
+        "z_err_mm": -0.01
+      }
+    },
+    {
+      "pcb": 2,
+      "slot": 2,
+      "spawn_yaw_deg": 175.9,
+      "vision_err_mm": 0.14,
+      "vision_yaw_err_deg": 0.0,
+      "grip_err_mm": 0.16,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 0.867,
+      "pick_to_release_s": 1.517,
+      "cycle_s": 1.667,
+      "settle_err_place_mm": 0.01,
+      "release": {
+        "board_err_xy_mm": 0.01,
+        "board_err_yaw_deg": 0.004,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.314,
+        "tcp_vz_mmps": 18.235,
+        "joint_err": [
+          1e-05,
+          6e-05,
+          0.00017,
+          1e-05
+        ],
+        "hold_drift_mm": 0.0148,
+        "hold_drift_z_mm": 0.0023,
+        "hold_drift_deg": 0.009,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 11.183,
+      "t_release": 11.958,
+      "check": {
+        "xy_err_mm": 0.01,
+        "yaw_err_deg": 0.0,
+        "z_err_mm": -0.01
+      }
+    },
+    {
+      "pcb": 3,
+      "slot": 3,
+      "spawn_yaw_deg": 182.5,
+      "vision_err_mm": 0.07,
+      "vision_yaw_err_deg": -0.0,
+      "grip_err_mm": 0.09,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 0.892,
+      "pick_to_release_s": 1.825,
+      "cycle_s": 1.975,
+      "settle_err_place_mm": 0.0,
+      "release": {
+        "board_err_xy_mm": 0.001,
+        "board_err_yaw_deg": 0.001,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.026,
+        "tcp_vz_mmps": 18.232,
+        "joint_err": [
+          -0.0,
+          1e-05,
+          0.00017,
+          0.0
+        ],
+        "hold_drift_mm": 0.0038,
+        "hold_drift_z_mm": 0.0022,
+        "hold_drift_deg": 0.0042,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 12.875,
+      "t_release": 13.933,
+      "check": {
+        "xy_err_mm": 0.0,
+        "yaw_err_deg": 0.0,
+        "z_err_mm": -0.01
+      }
+    },
+    {
+      "pcb": 4,
+      "slot": 4,
+      "spawn_yaw_deg": 101.6,
+      "vision_err_mm": 0.11,
+      "vision_yaw_err_deg": -0.05,
+      "grip_err_mm": 0.12,
+      "lip_gap_mm": 0.23,
+      "j3_sag_mm": 0.162,
+      "pick_s": 1.008,
+      "pick_to_release_s": 1.8,
+      "cycle_s": 1.95,
+      "settle_err_place_mm": 0.01,
+      "release": {
+        "board_err_xy_mm": 0.006,
+        "board_err_yaw_deg": 0.003,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.148,
+        "tcp_vz_mmps": 18.232,
+        "joint_err": [
+          1e-05,
+          4e-05,
+          0.00017,
+          1e-05
+        ],
+        "hold_drift_mm": 0.0094,
+        "hold_drift_z_mm": 0.0022,
+        "hold_drift_deg": 0.0066,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 14.967,
+      "t_release": 15.883,
+      "check": {
+        "xy_err_mm": 0.01,
+        "yaw_err_deg": 0.0,
+        "z_err_mm": -0.02
+      }
+    },
+    {
+      "pcb": 5,
+      "slot": 5,
+      "spawn_yaw_deg": 268.4,
+      "vision_err_mm": 0.16,
+      "vision_yaw_err_deg": 0.0,
+      "grip_err_mm": 0.17,
+      "lip_gap_mm": 0.231,
+      "j3_sag_mm": 0.162,
+      "pick_s": 1.017,
+      "pick_to_release_s": 1.725,
+      "cycle_s": 1.875,
+      "settle_err_place_mm": 0.03,
+      "release": {
+        "board_err_xy_mm": 0.025,
+        "board_err_yaw_deg": 0.009,
+        "gap_mm": 0.291,
+        "tcp_speed_mmps": 0.857,
+        "tcp_vz_mmps": 18.232,
+        "joint_err": [
+          4e-05,
+          0.00011,
+          0.00017,
+          1e-05
+        ],
+        "hold_drift_mm": 0.0164,
+        "hold_drift_z_mm": 0.0022,
+        "hold_drift_deg": 0.01,
+        "j3_comp_mm": 0.1587
+      },
+      "t_grip": 16.925,
+      "t_release": 17.758,
+      "check": {
+        "xy_err_mm": 0.02,
+        "yaw_err_deg": 0.01,
+        "z_err_mm": -0.01
+      }
+    }
+  ],
+  "grip_fails": []
+}

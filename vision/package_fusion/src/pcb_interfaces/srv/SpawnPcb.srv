@@ -1,0 +1,8 @@
+# ③ /sim/spawn_one  cell_manager -> Isaac Sim: 벨트 시작 쪽에 PCB 한 장 (그 벨트에 보드가 있으면 거절)
+uint8 line_id                # 1 ~ 3 (0 = 1)
+string board_type            # "" = 기본 보드 (picow)
+int8 label -1                # -1 = 무작위 (기본값), 0 ~ 3 = 그 라벨 (PcbResult 상수)
+---
+bool success
+int32 pcb_id
+string message

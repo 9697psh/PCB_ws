@@ -1,0 +1,15 @@
+config,motion,outcome,fail_phase,max_slip_mm,max_yaw_slip_deg,place_err_mm,place_yaw_err_deg,peak_acc_g,lip_gap_mm,cup_status,gap_before_release_mm,req_coax_peak_N,req_shear_peak_N,req_torque_peak_mNm,judgement,case,phase,board,dp_kpa,limits,lift_time,j3_k,correct_pick,drop_mm,correct_place,judge
+c_center_1pt,spin:0.3,success,,0.0006,0.0016,0.0,0.0002,0.0,0.3,0:Closed,0.3,0.1,0.0075,0.3557,정상 (옮김),M1,before,normal,,"(1000.0, 0.06)",1.0,,,,,all
+c_center_ring4,spin:0.3,slip,,2.0188,12.6181,2.4681,10.5912,0.0,0.3,0:Closed,0.005,0.1007,0.0091,0.8445,옮겼지만 미끄러짐,M1,after,normal,,"(1000.0, 0.06)",1.0,,,,,all
+two_cup,hang,success,,0.0004,0.0009,0.0001,0.0002,0.0,-0.506,a:Closed b:Closed,0.3,0.1264,0.0,0.0001,정상 (옮김),T1,before,normal,60,,,5000.0,False,,,all
+two_cup,hang,success,,0.0011,0.0009,0.0002,0.0002,0.0,0.3,a:Closed b:Closed,0.3,0.1273,0.0,0.0001,정상 (옮김),T1,after,normal,60,,,,,,,all
+two_cup,move:0.15,slip,,0.0045,0.008,1.593,1.9676,4.36,0.3,a:Closed b:Closed,0.005,0.1273,0.283,0.2477,옮겼지만 미끄러짐,T2,before,normal,60,,,,,-1.5,,all
+two_cup,move:0.15,success,,0.0045,0.008,0.0002,0.0003,4.36,0.3,a:Closed b:Closed,0.3,0.1273,0.283,0.2477,정상 (옮김),T2,after,normal,60,,,,,0.3,,all
+rp2040_only,hang,drop_lift,lift,33.6937,0.0218,,,0.0,0.3,a:Closed,,0.1762,0.0013,0.0011,실패 (떨어짐/못 잡음),T3,before,normal,8,,0.1,,,,,all
+rp2040_only,hang,success,,0.0006,0.0009,0.0001,0.0003,0.0,0.3,a:Closed,0.3,0.1057,0.0,0.0001,정상 (옮김),T3,after,normal,8,,0.5,,,,,all
+rp2040_only,move:0.15,drop_move,move,292.4872,47.5092,,,4.36,0.3,a:Closed,,0.1273,0.2471,0.1278,실패 (떨어짐/못 잡음),T4,before,normal,40,,,,,,,all
+two_cup,move:0.15,success,,0.0045,0.008,0.0002,0.0003,4.36,0.3,a:Closed b:Closed,0.3,0.1273,0.283,0.2477,정상 (옮김),T4,after,normal,40,,,,,,,all
+bare_pcb_end,move:0.15,drop_move,move,42.5752,216.1774,,,4.36,0.3,p:Closed,,0.1273,0.1639,0.1413,실패 (떨어짐/못 잡음),T5,before,normal,60,,,,,,,all
+two_cup,move:0.15,success,,0.0044,0.014,0.0002,0.0003,4.36,0.3,a:Closed b:Closed,0.3,0.1273,0.283,0.2477,정상 (옮김),T5,after,normal,60,,,,,,,all
+two_cup,hang,success,,0.0049,0.0022,0.0023,0.005,0.0,0.3,a:Open b:Closed,0.3,0.1273,0.0,0.0001,정상 (옮김),T6,before,missing_rp2040,60,,,,,,,any
+two_cup,hang,success,,0.0049,0.0022,0.0023,0.005,0.0,0.3,a:Open b:Closed,0.3,0.1273,0.0,0.0001,불량 의심 (컵 일부 안 붙음),T6,after,missing_rp2040,60,,,,,,,all

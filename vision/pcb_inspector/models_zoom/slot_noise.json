@@ -1,0 +1,37 @@
+{
+ "normals": 28,
+ "floor": {
+  "wireless_shield": {
+   "lift_mm": 0.0,
+   "tilt_deg": 0.0
+  },
+  "rp2040": {
+   "lift_mm": 0.0,
+   "tilt_deg": 0.0
+  },
+  "crystal": {
+   "lift_mm": 0.0,
+   "tilt_deg": 0.0
+  },
+  "button": {
+   "lift_mm": 0.431,
+   "tilt_deg": 1.33
+  },
+  "regulator": {
+   "lift_mm": 0.0,
+   "tilt_deg": 0.0
+  },
+  "diode": {
+   "lift_mm": 0.0,
+   "tilt_deg": 0.0
+  },
+  "led": {
+   "lift_mm": 0.302,
+   "tilt_deg": 4.62
+  },
+  "usb": {
+   "lift_mm": 0.216,
+   "tilt_deg": 0.6
+  }
+ }
+}
